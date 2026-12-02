@@ -1,1 +1,1 @@
-window.ETF_UPDATE = {"attemptedAt": "2026-12-01T08:28:51.362567+09:00", "state": "success", "asOf": "2026-11-30"};
+window.ETF_UPDATE = {"attemptedAt": "2026-12-02T17:06:47.579688+09:00", "state": "success", "asOf": "2026-12-01"};
