@@ -216,7 +216,7 @@ let FX=window.ETF_FACTORS;
 const pct1=v=>`${(v*100).toFixed(1)}%`;
 function factorSection(e){
  if(!FX?.etfs)return '';
- const head='<section class="panel section"><h2>이 상품을 움직인 요인</h2>';
+ const head='<section class="panel section factor-card"><div class="factor-head"><h2>이 상품을 움직인 요인</h2><span class="badge">ML 요인 분석</span></div>';
  const foot=`<p class="muted small-note">${esc(FX.start)} ~ ${esc(FX.end)} 주간 가격으로 과거 관계를 설명한 모델이에요. 앞으로의 움직임을 예측하거나 추천하지 않아요. <a href="#/method">계산 기준 →</a></p></section>`;
  const ex=FX.excluded.find(x=>x.ticker===e.ticker);
  if(ex)return head+`<p class="notice">${ex.reason==='short_history'?`상장 후 주간 자료가 ${ex.weeks}주라 요인 분석에 필요한 104주에 못 미쳐요.`:ex.reason==='low_volatility'?'가격 변동이 연 1% 미만이라 요인 분석에서 뺐어요. 금리형·단기채는 따르는 금리와 비용으로 비교해요.':'가격 자료가 없어 요인 분석에서 뺐어요.'}</p>`+foot;
@@ -226,12 +226,20 @@ function factorSection(e){
  if(!m.show)return head+`<p>다섯 가지 시장 요인으로는 이 상품의 움직임을 잘 설명하지 못했어요. 새 기간에서의 설명력(표본 밖 R²)은 ${m.r2OutOfSample.toFixed(2)}, 표시 기준은 ${FX.showR2} 이상이에요. 개별 종목이나 업종처럼 다른 요인의 영향이 커요.</p>`+foot;
  const rows=FX.factors.map(f=>[f.id,m.shares[f.id]]).sort((a,b)=>b[1]-a[1]);
  const [top]=rows,beta=m.betas[top[0]],dir=beta>=0?'같은':'반대';
- const unexplained=Math.max(0,1-m.r2InSample);
- const bar=(name,v,cls='')=>`<li><span>${esc(name)}</span><b>${v<0?'−':''}${pct1(Math.abs(v))}</b><span class="factor-bar ${cls}" aria-hidden="true"><i style="width:${Math.max(0,Math.min(1,v))*100}%"></i></span></li>`;
- return head+`<p>주간 가격 변동의 <b>${pct1(m.r2InSample)}</b>를 다섯 가지 시장 요인으로 설명할 수 있었어요. 가장 큰 요인은 <b>${esc(label(top[0]))}</b>이에요. ${esc(label(top[0]))}이 1% 움직일 때 이 상품은 평균 ${Math.abs(beta).toFixed(2)}% ${dir} 방향으로 움직였어요.</p>
- <ol class="factor-bars">${rows.map(([id,v])=>bar(label(id),v)).join('')}${bar('요인으로 설명되지 않는 부분',unexplained,'rest')}</ol>
- <p class="muted small-note">막대는 주간 가격 변동 중 각 요인이 설명한 비중이에요. 새 기간 예측 설명력(표본 밖 R²) ${m.r2OutOfSample.toFixed(2)} · 국내 주식 하나만 쓴 기준 모델 ${m.baselineR2OutOfSample.toFixed(2)}</p>
- ${m.driftFlag?`<p class="notice">최근 ${FX.driftWeeks}주의 요인 민감도가 전체 기간과 크게 달라졌어요. 최근 시장에서는 관계가 바뀌었을 수 있어요.</p>`:''}`+foot;
+ const parts=[...rows.filter(([,v])=>v>=.005).map(([id,v])=>({id,name:label(id),v})),{id:'rest',name:'요인으로 설명되지 않는 부분',v:Math.max(0,1-m.r2InSample)}];
+ const total=parts.reduce((a,p)=>a+p.v,0)||1,tiny=rows.filter(([,v])=>v<.005).map(([id])=>label(id));
+ const seg=parts.map(p=>{const w=p.v/total*100,txt=w>=9?pct1(p.v):'';return `<span class="seg-part f-${p.id}" style="flex-basis:${w.toFixed(2)}%" tabindex="0" title="${esc(p.name)} ${pct1(p.v)}" aria-label="${esc(p.name)} ${pct1(p.v)}">${txt}</span>`;}).join('');
+ const legend=parts.map(p=>`<li><i class="f-${p.id}"></i>${esc(p.name)}${p.v/total*100<9?` <b>${pct1(p.v)}</b>`:''}</li>`).join('');
+ const fmt2=v=>(v<=-.005?'−':'')+Math.abs(v).toFixed(2);
+ const table=FX.factors.map(f=>`<tr><th scope="row">${esc(f.label)}</th><td>${m.shares[f.id]<=-.0005?'−':''}${pct1(Math.abs(m.shares[f.id]))}</td><td>${fmt2(m.betas[f.id])}</td><td>${fmt2(m.recentBetas[f.id])}</td></tr>`).join('');
+ return `<section class="panel section factor-card"><div class="factor-head"><h2>이 상품을 움직인 요인</h2><span class="badge">ML 요인 분석</span></div>
+ <div class="factor-hero"><div class="factor-figure"><strong>${pct1(m.r2InSample)}</strong><span>다섯 가지 시장 요인으로 설명된 주간 가격 변동</span></div>
+ <p class="factor-lead"><i class="f-${top[0]}" aria-hidden="true"></i>가장 큰 요인은 <b>${esc(label(top[0]))}</b>이에요. ${esc(label(top[0]))}이 1% 움직일 때 이 상품은 평균 <b>${Math.abs(beta).toFixed(2)}%</b> ${dir} 방향으로 움직였어요.</p></div>
+ <div class="seg" role="img" aria-label="주간 가격 변동의 구성: ${parts.map(p=>`${esc(p.name)} ${pct1(p.v)}`).join(', ')}">${seg}</div>
+ <ul class="seg-legend">${legend}</ul>${tiny.length?`<p class="muted small-note">영향이 거의 없었던 요인: ${tiny.map(esc).join(', ')}</p>`:''}
+ <div class="factor-stats"><div><span>새 기간 예측 설명력</span><strong>${m.r2OutOfSample.toFixed(2)}</strong><small>학습에 쓰지 않은 기간에서 잰 R²</small></div><div><span>기준 모델</span><strong>${fmt2(m.baselineR2OutOfSample)}</strong><small>국내 주식 하나만 쓴 모델의 같은 지표</small></div></div>
+ ${m.driftFlag?`<p class="notice">최근 ${FX.driftWeeks}주의 요인 민감도가 전체 기간과 크게 달라졌어요. 최근 시장에서는 관계가 바뀌었을 수 있어요.</p>`:''}
+ <details><summary>숫자로 보기</summary><div class="table-wrap"><table><caption>요인별 설명 비중과 민감도</caption><thead><tr><th scope="col">요인</th><th scope="col">설명 비중</th><th scope="col">민감도 β (전체)</th><th scope="col">민감도 β (최근 ${FX.driftWeeks}주)</th></tr></thead><tbody>${table}</tbody></table></div><p class="muted small-note">민감도는 요인이 1% 움직일 때 이 상품이 평균 몇 % 움직였는지예요. 채권처럼 변동이 작은 요인은 민감도 숫자가 커 보여도 실제 영향은 설명 비중으로 보는 게 정확해요.</p></details>`+foot.replace('<p class="muted small-note">','<p class="muted small-note factor-foot">');
 }
 function method(){return heading('OUR COMPASS','정보 제공 기준과 한계','상품의 구조와 공개 자료를 이해하고 직접 비교하는 학습 도구입니다.')+`<section class="panel"><h2>무엇을 제공하나요?</h2><p>사용자가 선택한 주제·시장·지수에 일치하는 등록 상품을 표시합니다. 개인의 재산, 투자 기간, 손실 수용도에 따라 적합성을 판단하거나 상품을 추천하지 않습니다.</p><p>매수·매도 시점, 투자 비중, 목표 수익률을 제시하지 않으며 주문·계좌 연결·가입 중개 기능을 제공하지 않습니다. 현재 유료 자문, 상품 제휴 수수료, 대가성 노출 순위는 없습니다.</p><p>비교 기준과 자료 시점은 화면에 표시합니다. 성과 순위가 아니며 과거 수익률은 미래 성과를 보장하지 않습니다. 공식 자료 링크는 원문 확인을 위한 것입니다.</p><p>설문 기반 후보 선정 기능은 중단했습니다. 이 안내만으로 법적 적합성을 보장하는 것은 아니며, 수익화·개인화·거래 연결을 추가하기 전에 별도 검토가 필요합니다.</p></section><section class="panel section"><h2>자료와 계산의 범위</h2><p>추가 설명 상품은 가격·보유비중·현재 비용을 확보한 상품과 구분합니다. 오래된 공식 자료 기반 설명은 최신 정책을 재확인해야 합니다. 설명 자료가 있다는 사실이 데이터 재배포 허가를 뜻하지 않습니다.</p><p>NAVER 일별 종가·거래량의 저장 자료를 사용합니다. 가격은 ${funds[0]?.asOf||'미확보'} 기준이며 평일 한국시간 19:23 예약 갱신 설정이 있으며, 실제 실행 상태는 가격 안내와 갱신 기록에서 확인할 수 있습니다. 기본 정보는 2026-09-24~25에 수동 확인한 운용사·거래소 자료로, 각 항목에 원래 기준일을 표시합니다.</p><p>상품별 가격 이력을 따로 보관하며 비교는 선택한 상품 모두에 있는 거래일만 사용합니다. 최근 1년은 공통 마지막 관측일에서 달력상 12개월 전 이하의 가장 가까운 관측 종가를 기준으로 합니다. 수익률 = 마지막 가격 ÷ 시작 가격 − 1. 최대낙폭 = 각 가격 ÷ 그때까지 최고 가격 − 1의 최솟값입니다.</p><p>가격 상관은 최근 52주 동안 각 주 마지막 종가의 로그 변화로 계산한 피어슨 상관계수입니다. 미국 자산 상품은 국내 장 마감 시각과 미국 거래 시간이 달라 일간 비교가 왜곡되므로 주간으로 계산합니다. 주간 변동이 연 1% 미만인 금리형·단기채와 26주 미만 자료는 제외합니다. 같은 지수 상품끼리 0.98 미만이면 가격 자료 오류를 의심합니다. <a href="#/correlation">가격 상관 지도 →</a></p><p>요인 분석은 상품의 주간 로그 수익률을 국내 주식(KODEX 200), 미국 주식(TIGER 미국S&amp;P500 − 원·달러), 원·달러(TIGER 미국달러SOFR금리액티브), 국내 채권(KODEX 국고채3년), 금(ACE KRX금현물 − 원·달러) 다섯 요인에 회귀한 결과입니다. 요인을 표준화한 Ridge 회귀를 쓰고, 페널티는 시간 순서를 지키는 walk-forward 검증으로 고릅니다. 모델의 표본 밖 설명력 중앙값이 국내 주식 하나만 쓴 기준 모델보다 높을 때만 결과를 바꾸고, 상품별로는 표본 밖 R²가 0.3 이상일 때만 표시합니다. 막대는 각 요인이 설명한 분산 비중(β × 공분산 ÷ 분산)입니다. 과거 관계의 설명이며 예측이나 추천이 아닙니다.</p><p>분배금 재투자, 세금, 거래비용은 별도 계산하지 않습니다. 가격 조정 이력은 독립 검증하지 않아 경제적 총수익률로 해석할 수 없습니다. NAV·지수 시계열이 없어 추적오차도 계산하지 않습니다.</p><p>보수·순자산의 자료 날짜는 상품마다 다르고 일부는 수년 전 자료입니다. 현재 값은 링크된 공식 자료에서 다시 확인하세요. 미확보를 0으로 대체하지 않습니다.</p><p>답변과 비교 목록은 현재 페이지의 메모리에서만 처리합니다. 로그인·서버 저장·분석 추적 도구가 없습니다.</p></section><section class="panel section"><h2>상품별 공식 출처</h2>${funds.map(e=>`<p><a href="${url(e.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(e.name)} ↗</a> · <a href="#/etf/${e.ticker}">항목별 기준일 확인</a></p>`).join('')}</section>`}
 function dataStatus(){
