@@ -34,6 +34,19 @@
       returns:{month:periodReturn(dates,prices,1), quarter:periodReturn(dates,prices,3), year:periodReturn(dates,prices,12)},
       priceProvenance:{provider:data.provider, priceBasis:data.price_basis}};
   }
+  /** Dated official records that pass validation; anything else stays 미확보. */
+  function fundMetadata(metadata, ticker) {
+    const details = metadata?.schema_version === 1 ? metadata.funds?.[ticker] || {} : {};
+    const accepted = {};
+    for (const key of ['aum','expenseRatio','inceptionDate']) {
+      const r = details[key];
+      if (!r || !validDate(r.checkedAt) || !/^https:\/\//.test(r.sourceUrl || '') || !r.sourceName || (r.asOf && (!validDate(r.asOf) || r.asOf > r.checkedAt))) continue;
+      const valid = key === 'inceptionDate' ? validDate(r.value) && r.value <= r.checkedAt : Number.isFinite(r.value) && r.value >= 0 && (key === 'aum' ? r.value > 0 && validDate(r.asOf) && r.unit === 'KRW' : r.value <= .1 && r.unit === 'annual_fraction');
+      if (valid) accepted[key] = r;
+    }
+    const history = metadata?.schema_version === 1 ? metadata.distributions?.[ticker] : null;
+    return {accepted, distributionHistory: validHistory(history) ? history : null};
+  }
   function catalog(data, metadata = root.ETF_FUNDAMENTALS) {
     if (!data || !Array.isArray(data.dates) || data.dates.length < 2 || !Array.isArray(data.universe) || !data.universe.length) throw Error('가격 데이터가 없습니다.');
     const dates = data.dates;
@@ -45,16 +58,7 @@
       const series = priceSeries(data, e.symbol);
       if (!series) throw Error('유효하지 않은 가격 데이터입니다.');
       const {dates, prices, volume} = series;
-      const details = metadata?.schema_version === 1 ? metadata.funds?.[e.symbol] || {} : {};
-      const accepted = {};
-      for (const key of ['aum','expenseRatio','inceptionDate']) {
-        const r = details[key];
-        if (!r || !validDate(r.checkedAt) || !/^https:\/\//.test(r.sourceUrl || '') || !r.sourceName || (r.asOf && (!validDate(r.asOf) || r.asOf > r.checkedAt))) continue;
-        const valid = key === 'inceptionDate' ? validDate(r.value) && r.value <= r.checkedAt : Number.isFinite(r.value) && r.value >= 0 && (key === 'aum' ? r.value > 0 && validDate(r.asOf) && r.unit === 'KRW' : r.value <= .1 && r.unit === 'annual_fraction');
-        if (valid) accepted[key] = r;
-      }
-      const history = metadata?.schema_version === 1 ? metadata.distributions?.[e.symbol] : null;
-      const distributionHistory = validHistory(history) ? history : null;
+      const {accepted, distributionHistory} = fundMetadata(metadata, e.symbol);
       return {
         ticker:e.symbol, name:e.name, issuer:e.manager, category:e.category || 'equity', region:e.region || 'korea', strategy:e.strategy || 'broad', description:e.description || 'KOSPI200을 추종하는 주식 ETF입니다.', productType:e.productType || '국내 주식형 · 패시브',
         benchmark:e.benchmark || 'KOSPI200', group:e.group || '', color:e.color, sourceUrl:e.source_url,
@@ -139,7 +143,7 @@
   }
   /** Add sourced reading records without inventing price histories or overwriting snapshots. */
   /** Description-first products; closes are attached when the snapshot carries them. */
-  function withDescriptions(funds, extra=[], data=null) {
+  function withDescriptions(funds, extra=[], data=null, metadata = root.ETF_FUNDAMENTALS) {
     if (!Array.isArray(extra)) throw Error('상품 설명 목록을 확인해 주세요.');
     const seen=new Set(funds.map(e=>e.ticker));
     return [...funds,...extra.map(e=>{
@@ -150,8 +154,15 @@
         inceptionDate:null,metadata:{},holdings:[],distributions:[],distributionHistory:null,nav:[],benchmarkPrices:[],
         trackingError:null,premiumDiscount:null,dividendYield:null,
         provenance:{provider:null,metadataStatus:'description_only'},returns:{month:null,quarter:null,year:null},
-        ...withPrices(data, e.ticker)};
+        ...withPrices(data, e.ticker), ...withMetadata(metadata, e.ticker)};
     })];
+  }
+  function withMetadata(metadata, ticker) {
+    const {accepted, distributionHistory} = fundMetadata(metadata, ticker);
+    if (!Object.keys(accepted).length && !distributionHistory) return {};
+    return {aum:accepted.aum?.value ?? null, expenseRatio:accepted.expenseRatio?.value ?? null,
+      inceptionDate:accepted.inceptionDate?.value ?? null, metadata:accepted,
+      distributions:distributionHistory?.events || [], distributionHistory};
   }
   function withPrices(data, ticker) {
     const series = data ? priceSeries(data, ticker) : null;

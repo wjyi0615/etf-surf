@@ -13,10 +13,6 @@ on:
         description: 'Refetch whole histories and report vendor revisions'
         type: boolean
         default: false
-  # TEMPORARY bootstrap for feat/price-coverage: backfill per-ETF CSVs on the branch. Remove before merge.
-  push:
-    branches: [feat/price-coverage]
-    paths: [scripts/update_prices.py, data/universe.json, docs/catalog-extra.js]
 permissions:
   contents: write
 concurrency:
@@ -37,7 +33,7 @@ jobs:
         id: collect
         continue-on-error: true
         env:
-          FULL: ${{ github.event_name == 'push' || inputs.full }}
+          FULL: ${{ inputs.full }}
         run: python scripts/update_prices.py ${{ env.FULL == 'true' && '--full' || '' }}
       - name: Persist prices or failure status
         env:

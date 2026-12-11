@@ -334,7 +334,8 @@ console.log('All 33 ETFs expose dated composition evidence: 28 holdings lists an
  assert.deepEqual(Array.from(base.dates),days);assert.equal(base.volume,7);assert.equal(base.asOf,days[3]);
  const gold=C.withDescriptions([base],extras,v2).find(e=>e.ticker==='411060');
  assert.deepEqual(Array.from(gold.dates),days.slice(2));assert.equal(gold.price,210);assert.equal(gold.provenance.provider,'NAVER');
- assert.ok(gold.reading);
+ assert.ok(gold.reading);assert.equal(gold.expenseRatio,0.0019);assert.equal(gold.inceptionDate,'2021-12-15');assert.equal(gold.metadata.aum.asOf,'2026-12-10');
+ assert.equal(C.withDescriptions([base],extras,v2).find(e=>e.ticker==='229200').expenseRatio,null);
  const plain=C.withDescriptions([base],extras,v2).find(e=>e.ticker==='229200');
  assert.equal(plain.prices.length,0);assert.equal(plain.price,null);
  assert.throws(()=>C.catalog({...v2,series:{'069500':{start:1,prices:[100,101,102,103]}}}));
