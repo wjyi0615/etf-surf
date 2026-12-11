@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ctx={window:{},console,Date,URLSearchParams};vm.createContext(ctx);
-for(const f of ['prices','fundamentals','data-core','rules','data-health'])vm.runInContext(fs.readFileSync(`docs/${f}.js`,'utf8'),ctx);
+for(const f of ['prices','fundamentals','data-core','rules','data-health','similarity'])vm.runInContext(fs.readFileSync(`docs/${f}.js`,'utf8'),ctx);
 const C=ctx.window.ETFCore,R=ctx.window.SurfRules,funds=C.catalog(ctx.window.ETF_DATA);
 assert.equal(funds.length,20);
 let cases=0;
@@ -356,4 +356,48 @@ assert.equal(r.needsAttention,false);assert.ok(r.markdown.includes('## 출처·�
 r=report({evaluatedOn:'2026-12-11',summary:{},rows:[row('날짜 확인 필요',{asOf:null}),row('재확인 필요'),row('기록 확인')]});
 assert.equal(r.needsAttention,true);assert.equal(r.blocking,1);assert.equal(r.stale,1);
 assert.ok(r.markdown.includes('공식\\|자료'));assert.ok(r.markdown.includes('| — |'));
+r=report({evaluatedOn:'2026-12-11',summary:{},rows:[]},{weeks:52,peerMin:.98,start:'a',end:'b',peerChecks:[{pair:['069500','102110'],benchmark:'KOSPI200',corr:.5,ok:false},{pair:['1','2'],corr:.99,ok:true}]});
+assert.equal(r.needsAttention,true);assert.equal(r.blocking,1);assert.ok(r.markdown.includes('| 069500 | 102110 | KOSPI200 | 0.5 |'));
+r=report({evaluatedOn:'2026-12-11',summary:{},rows:[]},{weeks:52,peerMin:.98,start:'a',end:'b',peerChecks:[{pair:['1','2'],corr:.99,ok:true}]});
+assert.equal(r.needsAttention,false);assert.ok(r.markdown.includes('모두 정상'));
 console.log('Audit report separates source/date errors from stale records and escapes table cells.');
+
+// Correlation map and detail section use the precomputed similarity file only.
+{
+ const Sim=ctx.window.ETF_SIMILARITY;
+ assert.ok(Sim&&Sim.tickers.length===Sim.corr.length);
+ vm.runInContext('funds=C.withDescriptions(C.catalog(window.ETF_DATA),window.ETF_CATALOG_EXTRA,window.ETF_DATA)',ctx);
+ ctx.location.hash='#/correlation';vm.runInContext('render(false)',ctx);
+ let html=elements.main.innerHTML;
+ const finite=Sim.corr.flat().filter(Number.isFinite).length;
+ assert.equal((html.match(/class="corr-cell"/g)||[]).length,finite);
+ assert.ok(html.includes(`계산에서 뺀 상품 ${Sim.excluded.length}개`));
+ assert.ok(html.includes('추천이나 순위가 아니며'));assert.ok(!html.includes('undefined'));assert.ok(!html.includes('NaN'));
+ assert.equal((html.match(/<li><a href="#\/etf\//g)||[]).length,Sim.tickers.length-1);
+ ctx.location.hash='#/correlation?base=091160';vm.runInContext('render(false)',ctx);
+ assert.ok(elements.main.innerHTML.includes('<option value="091160" selected>'));
+ ctx.location.hash='#/correlation?base=<script>';vm.runInContext('render(false)',ctx);
+ assert.ok(elements.main.innerHTML.includes(`<option value="${Sim.tickers[0]}" selected>`));
+ // Detail section on a synthetic fixture so market moves never break the refresh job's tests.
+ const fixture={tickers:['091160','091230','069500','102110','360750'],weeks:52,start:'2025-12-08',end:'2026-12-11',peerMin:.98,
+  corr:[[1,1,.87,.86,.5],[1,1,.86,.85,.5],[.87,.86,1,1,.4],[.86,.85,1,1,.4],[.5,.5,.4,.4,1]],
+  excluded:[{ticker:'423160',reason:'low_volatility',annualVol:.0006}]};
+ vm.runInContext('S='+JSON.stringify(fixture),ctx);
+ const semi=vm.runInContext("detail('091160')",ctx);
+ const shown=[...semi.matchAll(/data-corr-pair="091160:([0-9A-Z]{6})"/g)].map(m=>m[1]);
+ assert.deepEqual(shown,['091230','069500','102110']);
+ assert.ok(semi.includes('비슷하게 움직인 다른 상품'));assert.ok(semi.includes('같은 지수인지 확인되지 않았어요'));
+ assert.ok(semi.includes('투자 기준이 달라요: KRX 반도체 / KOSPI200'));
+ const k200=vm.runInContext("detail('069500')",ctx);
+ assert.ok(!k200.includes('data-corr-pair="069500:102110"'),'same-benchmark peers are listed above, not here');
+ assert.ok(!vm.runInContext("detail('360750')",ctx).includes('data-corr-pair'),'below 0.8 is not shown');
+ assert.ok(vm.runInContext("detail('360750')",ctx).includes('함께 움직인 다른 상품이 없어요'));
+ assert.ok(vm.runInContext("detail('423160')",ctx).includes('가격 상관 비교에서 뺐어요'));
+ vm.runInContext("selectPair('091160','069500')",ctx);
+ assert.deepEqual([...vm.runInContext('selected',ctx)].sort(),['069500','091160']);
+ assert.equal(ctx.location.hash,'#/compare');
+ vm.runInContext("selected=new Set();selectPair('091160','091160')",ctx);assert.equal(vm.runInContext('selected.size',ctx),0);
+ vm.runInContext('S=window.ETF_SIMILARITY',ctx);
+ const index=fs.readFileSync('docs/index.html','utf8');assert.ok(index.indexOf('similarity.js')<index.indexOf('app.js'));
+ console.log('Correlation map, mobile base selection, detail co-movement section and pair selection passed.');
+}
