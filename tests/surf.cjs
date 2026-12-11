@@ -278,9 +278,9 @@ vm.runInContext('funds=savedFunds',ctx);
 // Description-only catalog: never fabricate prices, peer matches or performance.
 vm.runInContext(fs.readFileSync('docs/catalog-extra.js','utf8'),ctx);
 const extras=ctx.window.ETF_CATALOG_EXTRA,expanded=C.withDescriptions(funds,extras);
-assert.equal(expanded.length,32);assert.equal(extras.length,12);
-assert.ok(!expanded.some(e=>e.ticker==='411060'));
-assert.equal(C.withDescriptions([],extras).length,12);
+assert.equal(expanded.length,funds.length+extras.length);assert.equal(extras.length,13);
+assert.ok(expanded.some(e=>e.ticker==='411060'&&e.group==='goldspot'));
+assert.equal(C.withDescriptions([],extras).length,13);
 assert.throws(()=>C.withDescriptions(funds,[extras[0],extras[0]]));
 assert.throws(()=>C.withDescriptions(funds,[{...extras[0],sourceUrl:'javascript:alert(1)'}]));
 for(const e of expanded.filter(e=>e.reading)){
@@ -308,7 +308,7 @@ assert.ok(vm.runInContext('compare()',ctx).includes('가격 미확보 상품'));
 ctx.location.hash='#/explore?query=존재하지않는상품';vm.runInContext('render(false)',ctx);
 assert.ok(elements.main.innerHTML.includes('검색 결과가 없어요'));
 assert.ok(fs.readFileSync('docs/index.html','utf8').indexOf('catalog-extra.js')<fs.readFileSync('docs/index.html','utf8').indexOf('app.js'));
-console.log('32-product catalog: descriptions, missing-price calculations, alphanumeric routes, markets, topics and mixed comparison passed.');
+console.log('33-product catalog: descriptions, missing-price calculations, alphanumeric routes, markets, topics and mixed comparison passed.');
 
 vm.runInContext(fs.readFileSync('docs/fundamentals.js','utf8'),ctx);
 for(const e of expanded){
@@ -322,7 +322,31 @@ for(const e of expanded){
 }
 assert.ok(!expanded.some(e=>['japan','europe'].includes(e.region)));
 assert.equal(Object.values(ctx.window.ETF_FUNDAMENTALS.holdings).filter(h=>h.kind==='structure').length,5);
-console.log('All 32 ETFs expose dated composition evidence: 27 partial holdings and 5 structure descriptions.');
+console.log('All 33 ETFs expose dated composition evidence: 28 holdings lists and 5 structure descriptions.');
+
+// Schema 2 snapshot: one shared calendar, per-ETF start offsets, prices attached to description-first products.
+{
+ const days=['2026-01-02','2026-01-05','2026-01-06','2026-01-07'];
+ const v2={schema_version:2,provider:'NAVER',price_basis:'Vendor Close',as_of:days[3],dates:days,
+  universe:[ctx.window.ETF_DATA.universe[0]],
+  series:{'069500':{start:0,prices:[100,101,102,103],volume:7},'411060':{start:2,prices:[200,210],volume:3}}};
+ const [base]=C.catalog(v2);
+ assert.deepEqual(Array.from(base.dates),days);assert.equal(base.volume,7);assert.equal(base.asOf,days[3]);
+ const gold=C.withDescriptions([base],extras,v2).find(e=>e.ticker==='411060');
+ assert.deepEqual(Array.from(gold.dates),days.slice(2));assert.equal(gold.price,210);assert.equal(gold.provenance.provider,'NAVER');
+ assert.ok(gold.reading);
+ const plain=C.withDescriptions([base],extras,v2).find(e=>e.ticker==='229200');
+ assert.equal(plain.prices.length,0);assert.equal(plain.price,null);
+ assert.throws(()=>C.catalog({...v2,series:{'069500':{start:1,prices:[100,101,102,103]}}}));
+ assert.throws(()=>C.catalog({...v2,series:{'069500':{start:-1,prices:[100]}}}));
+ assert.throws(()=>C.catalog({...v2,series:{}}));
+ vm.runInContext('funds=C.withDescriptions(C.catalog('+JSON.stringify(v2)+'),window.ETF_CATALOG_EXTRA,'+JSON.stringify(v2)+')',ctx);
+ const html=vm.runInContext("detail('411060')",ctx);
+ assert.ok(html.includes('설명 자료 기준일'));assert.ok(!html.includes('설명 자료 · 가격 미확보'));
+ assert.ok(!html.includes('undefined'));assert.ok(!html.includes('NaN'));
+ assert.ok(vm.runInContext("detail('229200')",ctx).includes('설명 자료 · 가격 미확보'));
+ console.log('Schema 2 snapshot: shared calendar offsets, priced description-first products and invalid offsets passed.');
+}
 
 const {report}=require('../scripts/audit_report.cjs');
 const row=(status,extra={})=>({ticker:'069500',name:'KODEX 200',label:'총보수',status,asOf:'2026-03-31',checkedAt:'2026-09-24',sourceName:'공식|자료',sourceUrl:'https://example.com',...extra});

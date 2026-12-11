@@ -199,6 +199,28 @@ window.ETF_CATALOG_EXTRA = [
     }
   },
   {
+    "ticker": "411060",
+    "name": "ACE KRX금현물",
+    "issuer": "한국투자신탁운용",
+    "category": "commodity",
+    "region": "korea",
+    "group": "goldspot",
+    "strategy": "broad",
+    "benchmark": "KRX 금현물지수",
+    "productType": "원자재형 · 현물 · 패시브",
+    "description": "KRX 금시장의 금 현물에 투자해요. 선물 대신 금 실물을 보유해요.",
+    "sourceUrl": "https://www.aceetf.co.kr/fund/K55101DN7441",
+    "sourceAsOf": "2026-12-10",
+    "checkedAt": "2026-12-11",
+    "reading": {
+      "target": "KRX 금시장의 금 현물에 투자해요. 선물 대신 금 실물을 보유해요.",
+      "drivers": "국제 금 가격과 원·달러 환율에 영향을 받아요. 지수는 보관비용을 뺀 수익률을 반영해요.",
+      "risk": "금 가격 하락과 환율 하락으로 손실이 날 수 있어요. 금은 이자나 배당을 만들지 않아요.",
+      "check": "같은 금 상품이라도 현물·선물, 환헤지 여부가 달라요. 현재 투자설명서의 비용·구조를 확인하세요.",
+      "lesson": "risk"
+    }
+  },
+  {
     "ticker": "449170",
     "name": "TIGER KOFR금리액티브(합성)",
     "issuer": "미래에셋자산운용",

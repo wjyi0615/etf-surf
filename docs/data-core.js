@@ -8,19 +8,43 @@
     percent: v => Number.isFinite(v) ? (v * 100).toFixed(2) + '%' : missing
   };
   /** Validate the immutable public snapshot before any page consumes it. */
+  /**
+   * One ETF's published closes. Schema 2 shares one calendar and stores each ETF's start
+   * offset; schema 1 (per-ETF date lists) is still read so older snapshots keep working.
+   * Returns null when the snapshot has no series for the ticker.
+   */
+  function priceSeries(data, symbol) {
+    let dates, prices, volume;
+    if (data?.schema_version === 2) {
+      const s = data.series?.[symbol];
+      if (!s) return null;
+      if (!Number.isInteger(s.start) || s.start < 0) throw Error('상품별 가격 시작일이 올바르지 않습니다.');
+      dates = data.dates.slice(s.start); prices = s.prices; volume = s.volume;
+    } else {
+      if (!data?.prices?.[symbol]) return null;
+      dates = data.dates_by_symbol?.[symbol] || data.dates; prices = data.prices[symbol]; volume = data.volumes?.[symbol]?.at(-1);
+    }
+    if (!Array.isArray(dates) || dates.length < 2 || dates.some((d,i) => !validDate(d) || (i && d <= dates[i-1]))) throw Error('상품별 가격 날짜가 올바르지 않습니다.');
+    if (!Array.isArray(prices) || prices.length !== dates.length || prices.some(p => !Number.isFinite(p) || p <= 0)) throw Error('유효하지 않은 가격 데이터입니다.');
+    return {dates, prices, volume:Number.isFinite(volume) && volume >= 0 ? volume : null};
+  }
+  function priceFields(data, series) {
+    const {dates, prices} = series;
+    return {price:prices.at(-1), asOf:dates.at(-1), dates, prices, volume:series.volume,
+      returns:{month:periodReturn(dates,prices,1), quarter:periodReturn(dates,prices,3), year:periodReturn(dates,prices,12)},
+      priceProvenance:{provider:data.provider, priceBasis:data.price_basis}};
+  }
   function catalog(data, metadata = root.ETF_FUNDAMENTALS) {
     if (!data || !Array.isArray(data.dates) || data.dates.length < 2 || !Array.isArray(data.universe) || !data.universe.length) throw Error('가격 데이터가 없습니다.');
     const dates = data.dates;
     if (dates.some((d,i) => !validDate(d) || (i && d <= dates[i-1]))) throw Error('가격 날짜가 올바르지 않습니다.');
     const seen = new Set();
     return data.universe.map(e => {
-      const dates = data.dates_by_symbol?.[e.symbol] || data.dates;
-      if (!Array.isArray(dates) || dates.length < 2 || dates.some((d,i) => !validDate(d) || (i && d <= dates[i-1]))) throw Error('상품별 가격 날짜가 올바르지 않습니다.');
       if (!/^[0-9A-Z]{6}$/.test(e.symbol) || seen.has(e.symbol)) throw Error('종목코드가 올바르지 않습니다.');
       seen.add(e.symbol);
-      const prices = data.prices?.[e.symbol];
-      if (!Array.isArray(prices) || prices.length !== dates.length || prices.some(p => !Number.isFinite(p) || p <= 0)) throw Error('유효하지 않은 가격 데이터입니다.');
-      const volume = data.volumes?.[e.symbol]?.at(-1);
+      const series = priceSeries(data, e.symbol);
+      if (!series) throw Error('유효하지 않은 가격 데이터입니다.');
+      const {dates, prices, volume} = series;
       const details = metadata?.schema_version === 1 ? metadata.funds?.[e.symbol] || {} : {};
       const accepted = {};
       for (const key of ['aum','expenseRatio','inceptionDate']) {
@@ -35,7 +59,7 @@
         ticker:e.symbol, name:e.name, issuer:e.manager, category:e.category || 'equity', region:e.region || 'korea', strategy:e.strategy || 'broad', description:e.description || 'KOSPI200을 추종하는 주식 ETF입니다.', productType:e.productType || '국내 주식형 · 패시브',
         benchmark:e.benchmark || 'KOSPI200', group:e.group || '', color:e.color, sourceUrl:e.source_url,
         price:prices.at(-1), asOf:dates.at(-1), dates, prices,
-        aum:accepted.aum?.value ?? null, expenseRatio:accepted.expenseRatio?.value ?? null, volume:Number.isFinite(volume) && volume >= 0 ? volume : null,
+        aum:accepted.aum?.value ?? null, expenseRatio:accepted.expenseRatio?.value ?? null, volume,
         trackingError:null, premiumDiscount:null, dividendYield:null, inceptionDate:accepted.inceptionDate?.value ?? null, metadata:accepted,
         holdings:[], distributions:distributionHistory?.events || [], distributionHistory, nav:[], benchmarkPrices:[],
         provenance:{provider:data.provider, priceBasis:data.price_basis, metadataStatus:Object.keys(accepted).length ? 'dated_snapshot' : 'unavailable'},
@@ -114,7 +138,8 @@
     return list.filter(e=>(category==="all"||e.category===category)&&(region==="all"||e.region===region)&&(strategy==="all"||e.strategy===strategy)&&(group==="all"||e.group===group)&&(e.name+e.ticker+e.issuer+e.benchmark).toLowerCase().includes(q));
   }
   /** Add sourced reading records without inventing price histories or overwriting snapshots. */
-  function withDescriptions(funds, extra=[]) {
+  /** Description-first products; closes are attached when the snapshot carries them. */
+  function withDescriptions(funds, extra=[], data=null) {
     if (!Array.isArray(extra)) throw Error('상품 설명 목록을 확인해 주세요.');
     const seen=new Set(funds.map(e=>e.ticker));
     return [...funds,...extra.map(e=>{
@@ -124,9 +149,16 @@
       return {...e,price:null,asOf:null,dates:[],prices:[],aum:null,expenseRatio:null,volume:null,
         inceptionDate:null,metadata:{},holdings:[],distributions:[],distributionHistory:null,nav:[],benchmarkPrices:[],
         trackingError:null,premiumDiscount:null,dividendYield:null,
-        provenance:{provider:null,metadataStatus:'description_only'},returns:{month:null,quarter:null,year:null}};
+        provenance:{provider:null,metadataStatus:'description_only'},returns:{month:null,quarter:null,year:null},
+        ...withPrices(data, e.ticker)};
     })];
   }
-  const api={filterEtfs,fmt,catalog,withDescriptions,rangeStart,periodReturn,monthsBefore,simulate,contributions};
+  function withPrices(data, ticker) {
+    const series = data ? priceSeries(data, ticker) : null;
+    if (!series) return {};
+    const {priceProvenance, ...fields} = priceFields(data, series);
+    return {...fields, provenance:{...priceProvenance, metadataStatus:'description_only'}};
+  }
+  const api={filterEtfs,fmt,catalog,priceSeries,withDescriptions,rangeStart,periodReturn,monthsBefore,simulate,contributions};
   if (typeof module !== 'undefined') module.exports=api; else root.ETFCore=api;
 })(typeof window !== 'undefined' ? window : globalThis);

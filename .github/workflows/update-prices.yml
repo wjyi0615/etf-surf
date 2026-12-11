@@ -8,6 +8,15 @@ on:
     - cron: '47 14 * * 1-5'
     - cron: '13 19 * * 1-5'
   workflow_dispatch:
+    inputs:
+      full:
+        description: 'Refetch whole histories and report vendor revisions'
+        type: boolean
+        default: false
+  # TEMPORARY bootstrap for feat/price-coverage: backfill per-ETF CSVs on the branch. Remove before merge.
+  push:
+    branches: [feat/price-coverage]
+    paths: [scripts/update_prices.py, data/universe.json, docs/catalog-extra.js]
 permissions:
   contents: write
 concurrency:
@@ -24,17 +33,19 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p 'test_*.py' -v
       - run: node tests/surf.cjs
-      - name: Collect all registered ETFs
+      - name: Collect all registered ETFs (CSV store + published bundle)
         id: collect
         continue-on-error: true
-        run: python scripts/update_prices.py
+        env:
+          FULL: ${{ github.event_name == 'push' || inputs.full }}
+        run: python scripts/update_prices.py ${{ env.FULL == 'true' && '--full' || '' }}
       - name: Persist prices or failure status
         env:
           TARGET_BRANCH: ${{ github.ref_name }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/prices.js docs/update-status.js
+          git add docs/prices.js docs/update-status.js data/prices
           if ! git diff --cached --quiet; then
             git commit -m 'Refresh ETF Surf price status'
             git push origin "HEAD:$TARGET_BRANCH"
