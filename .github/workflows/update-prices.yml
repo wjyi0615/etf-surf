@@ -1,7 +1,12 @@
 name: Refresh ETF Surf prices
 on:
+  # GitHub may delay or drop individual schedule events, so one weekday collection has
+  # backup slots (19:23, 23:47 and next-day 04:13 Seoul). Runs that find no new session
+  # leave files untouched, so extra slots do not create commits.
   schedule:
     - cron: '23 10 * * 1-5'
+    - cron: '47 14 * * 1-5'
+    - cron: '13 19 * * 1-5'
   workflow_dispatch:
 permissions:
   contents: write

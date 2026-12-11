@@ -323,3 +323,12 @@ for(const e of expanded){
 assert.ok(!expanded.some(e=>['japan','europe'].includes(e.region)));
 assert.equal(Object.values(ctx.window.ETF_FUNDAMENTALS.holdings).filter(h=>h.kind==='structure').length,5);
 console.log('All 32 ETFs expose dated composition evidence: 27 partial holdings and 5 structure descriptions.');
+
+const {report}=require('../scripts/audit_report.cjs');
+const row=(status,extra={})=>({ticker:'069500',name:'KODEX 200',label:'총보수',status,asOf:'2026-03-31',checkedAt:'2026-09-24',sourceName:'공식|자료',sourceUrl:'https://example.com',...extra});
+let r=report({evaluatedOn:'2026-12-11',summary:{},rows:[row('기록 확인'),row('미확보',{sourceUrl:null})]});
+assert.equal(r.needsAttention,false);assert.ok(r.markdown.includes('## 출처·날짜 오류 (0)'));
+r=report({evaluatedOn:'2026-12-11',summary:{},rows:[row('날짜 확인 필요',{asOf:null}),row('재확인 필요'),row('기록 확인')]});
+assert.equal(r.needsAttention,true);assert.equal(r.blocking,1);assert.equal(r.stale,1);
+assert.ok(r.markdown.includes('공식\\|자료'));assert.ok(r.markdown.includes('| — |'));
+console.log('Audit report separates source/date errors from stale records and escapes table cells.');

@@ -2,7 +2,7 @@
 
 **나의 첫 ETF, 이해하고 선택하기.** 국내 상장 ETF의 투자 대상·구성·위험을 읽고, 직접 조건을 골라 비교하는 입문자용 학습 웹사이트입니다.
 
-[공개 사이트](https://wjyi0615.github.io/etf-surf/) · [배포 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/pages.yml) · [가격 갱신 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/update-prices.yml)
+[공개 사이트](https://wjyi0615.github.io/etf-surf/) · [배포 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/pages.yml) · [가격 갱신 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/update-prices.yml) · [자료 점검 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/data-audit.yml)
 
 > main 배포본 기준입니다. 국내 상장 ETF 32개, 구성자료, 차분한 파란색 디자인을 제공합니다. 배포 완료 여부는 위 배포 기록에서 확인할 수 있습니다.
 
@@ -31,7 +31,13 @@
 - **학습·시나리오:** ETF 기초 개념과 가격 이력이 충분한 상품의 과거 적립식 계산을 제공합니다.
 - **자료 현황:** 상세 페이지·하단·가격 안내에서 접근합니다. 상품별 출처와 재확인 필요 항목을 확인할 수 있습니다.
 
-채도 낮은 파랑, 밝은 중립 배경, 흰 카드를 사용합니다. PC·모바일 레이아웃, 키보드 초점, 선택 문구를 지원합니다. 기존 스크린샷은 이전 디자인 기록이며 현재 색상은 로컬 실행으로 확인하세요.
+채도 낮은 파랑, 밝은 중립 배경, 흰 카드를 사용합니다. PC·모바일 레이아웃, 키보드 초점, 선택 문구를 지원합니다.
+
+| 홈 주제 선택 | 나의 ETF 찾기 |
+|---|---|
+| ![홈 주제 선택 화면](docs/screenshots/topics.png) | ![나의 ETF 찾기 화면](docs/screenshots/guide.png) |
+
+스크린샷은 2026-12-11 main 기준 1280px 데스크톱 화면입니다.
 
 ## 로컬 실행
 
@@ -48,14 +54,15 @@ Python 3는 미리보기·가격 갱신, Node.js는 JavaScript 테스트에 사�
 ## 검증
 
 ```sh
-nodetests/surf.cjs
+node tests/surf.cjs
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 node --check docs/app.js
 node --check docs/rules.js
 node scripts/audit_data.cjs > /tmp/etf-data-health.json
+node scripts/audit_report.cjs /tmp/etf-data-health.json
 ```
 
-상품 검색·필터·URL 복원, 32개 상세 구성자료, 공통 기간 계산, 미확보 처리, 가격 갱신 실패 시 기존 자료 보존을 검증합니다. 중단된 추천 로직도 기존 81개 답변 조합 회귀 테스트에 남아 있습니다. 자료 점검 보고서는 출처·날짜 오류가 있으면 종료 코드 1을 반환할 수 있습니다.
+상품 검색·필터·URL 복원, 32개 상세 구성자료, 공통 기간 계산, 미확보 처리, 가격 갱신 실패 시 기존 자료 보존을 검증합니다. 중단된 추천 로직도 기존 81개 답변 조합 회귀 테스트에 남아 있습니다. 자료 점검 보고서는 출처·날짜 오류가 있으면 종료 코드 1을 반환할 수 있습니다. `audit_report.cjs`는 같은 결과를 Markdown 표로 바꿉니다.
 
 실제 브라우저 검증과 정적 감사의 한계는 [UI-VERIFICATION.md](UI-VERIFICATION.md)에 기록합니다.
 
@@ -73,7 +80,8 @@ node scripts/audit_data.cjs > /tmp/etf-data-health.json
 
 ## 갱신과 배포
 
-- 가격 갱신: 기존 20개만 대상으로 평일 한국시간 19:23 예약 실행합니다. GitHub 예약 실행은 지연될 수 있습니다.
+- 가격 갱신: 기존 20개만 대상으로 평일 한국시간 19:23에 예약 실행하고, 23:47과 다음 날 04:13에 예비 실행합니다. GitHub 예약 실행은 대기열 상황에 따라 크게 늦거나(2026-10~12 기록상 6~17시간) 빠질 수 있어 예비 시각을 둡니다. 새 거래일이 없으면 파일을 바꾸지 않아 빈 커밋이 생기지 않습니다.
+- 자료 점검: 매주 월요일 09:41과 기본 정보 변경 시 `audit_data.cjs`를 실행합니다. 출처·날짜 오류나 기준일이 지난 항목이 있으면 `data-freshness` 라벨 이슈 하나를 열거나 갱신하고, 모두 해결되면 닫습니다. 점검은 자료를 수정하지 않습니다.
 - 실패하면 마지막 정상 가격을 보존하고 실패 상태를 표시합니다.
 - 가격 수집은 구성자료·보수·분배금의 날짜를 갱신하지 않습니다. 추가 12개의 가격도 자동으로 채우지 않습니다.
 - 수동 가격 수집: `python3 scripts/update_prices.py`.
@@ -92,9 +100,9 @@ docs/
   data-core.js / rules.js          # 검증·필터·설명·계산
   data-health.js                  # 공용 출처·날짜 점검
   update-status.js                # 가격 갱신 상태
-scripts/                          # 가격 갱신·자료 점검·목록 검토
+scripts/                          # 가격 갱신·자료 점검·점검 보고서·목록 검토
 tests/                           # JavaScript·Python 테스트
-.github/workflows/                # 갱신·Pages 배포
+.github/workflows/                # 가격 갱신·자료 점검·Pages 배포
 ```
 
 ## 운영 범위와 브랜치

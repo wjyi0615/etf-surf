@@ -58,3 +58,30 @@ class Updates(unittest.TestCase):
         self.assertEqual(len(new['prices']['489250']), 2)
         with self.assertRaises(ValueError):
             refresh(new, date(2026,9,24), lambda s: payload(('20260922','20260924')) if s=='489250' else payload())
+
+    def test_repeated_run_without_new_session_changes_nothing(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'docs').mkdir()
+            (root / 'docs/prices.js').write_text(PREFIX + json.dumps(self.old) + ';\n')
+            first = datetime.fromisoformat('2026-09-24T19:00:00+09:00')
+            self.assertEqual(run(root, lambda s: payload(), first), 0)
+            prices = (root / 'docs/prices.js').read_text()
+            status = (root / 'docs/update-status.js').read_text()
+            later = datetime.fromisoformat('2026-09-24T23:47:00+09:00')
+            self.assertEqual(run(root, lambda s: payload(), later), 0)
+            self.assertEqual((root / 'docs/prices.js').read_text(), prices)
+            self.assertEqual((root / 'docs/update-status.js').read_text(), status)
+
+    def test_success_after_failure_rewrites_status_even_without_new_prices(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'docs').mkdir()
+            (root / 'docs/prices.js').write_text(PREFIX + json.dumps(self.old) + ';\n')
+            now = datetime.fromisoformat('2026-09-24T19:00:00+09:00')
+            self.assertEqual(run(root, lambda s: payload(), now), 0)
+            def fail(symbol): raise OSError('offline')
+            self.assertEqual(run(root, fail, now), 1)
+            self.assertIn('"failed"', (root / 'docs/update-status.js').read_text())
+            self.assertEqual(run(root, lambda s: payload(), now), 0)
+            self.assertIn('"success"', (root / 'docs/update-status.js').read_text())

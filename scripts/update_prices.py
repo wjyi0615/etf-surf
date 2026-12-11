@@ -88,10 +88,31 @@ def refresh(old, end, fetcher=fetch):
     return updated
 
 
+def same_snapshot(old, new):
+    """Ignore the generation timestamp so repeated runs on one session stay no-ops."""
+    strip = lambda d: {k: v for k, v in d.items() if k != 'generated_at'}
+    return strip(old) == strip(new)
+
+
+def previous_status(path):
+    """Read the published status; an unreadable file never blocks a new write."""
+    try:
+        text = path.read_text(encoding='utf-8')
+        return json.loads(text[len('window.ETF_UPDATE = '):].strip().rstrip(';'))
+    except (OSError, ValueError):
+        return {}
+
+
 def run(root=ROOT, fetcher=fetch, now=None):
-    """Publish status independently; failed collections cannot touch last good prices."""
+    """Publish status independently; failed collections cannot touch last good prices.
+
+    The workflow is scheduled several times per weekday because GitHub may delay or drop
+    individual schedule events. A run that finds no new session leaves both files untouched,
+    so backup slots do not create empty commits.
+    """
     now = now or datetime.now(ZoneInfo('Asia/Seoul'))
     output = root / 'docs/prices.js'
+    status_path = root / 'docs/update-status.js'
     status = {'attemptedAt': now.isoformat(), 'state': 'failed'}
     try:
         text = output.read_text(encoding='utf-8')
@@ -99,11 +120,16 @@ def run(root=ROOT, fetcher=fetch, now=None):
             raise ValueError('Unknown snapshot format')
         old = json.loads(text[len(PREFIX):].strip().rstrip(';'))
         updated = refresh(old, cutoff(now), fetcher)
-        atomic_write(output, PREFIX + json.dumps(updated, ensure_ascii=False, allow_nan=False, separators=(',', ':')) + ';\n')
+        prior = previous_status(status_path)
+        if same_snapshot(old, updated) and prior.get('state') == 'success' and prior.get('asOf') == old['as_of']:
+            print(f'No new session after {old["as_of"]}; published files unchanged.')
+            return 0
+        if not same_snapshot(old, updated):
+            atomic_write(output, PREFIX + json.dumps(updated, ensure_ascii=False, allow_nan=False, separators=(',', ':')) + ';\n')
         status.update(state='success', asOf=updated['as_of'])
     except Exception as exc:
         print(f'Update failed: {type(exc).__name__}: {exc}')
-    atomic_write(root / 'docs/update-status.js', 'window.ETF_UPDATE = ' + json.dumps(status) + ';\n')
+    atomic_write(status_path, 'window.ETF_UPDATE = ' + json.dumps(status) + ';\n')
     return 0 if status['state'] == 'success' else 1
 
 

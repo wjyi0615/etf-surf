@@ -1,0 +1,56 @@
+name: Audit ETF Surf data freshness
+# Read-only check of source dates. It never edits data; it keeps one open issue
+# up to date while any record needs a source, a date or a recheck, and closes it when clean.
+on:
+  schedule:
+    - cron: '41 0 * * 1'   # Monday 09:41 Seoul
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [docs/fundamentals.js, docs/catalog-extra.js, docs/data-health.js, scripts/audit_*.cjs]
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: surf-data-audit
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LABEL: data-freshness
+      TITLE: 'ETF Surf 자료 점검: 재확인 필요 항목'
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run audit
+        # Exit code 1 means source/date errors; the report below carries that signal.
+        run: node scripts/audit_data.cjs > audit.json || true
+      - name: Build report
+        id: report
+        run: |
+          node scripts/audit_report.cjs audit.json > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data-audit
+          path: |
+            audit.json
+            report.md
+      - name: Open or update tracking issue
+        if: steps.report.outputs.needs_attention == 'true'
+        run: |
+          gh label create "$LABEL" --color FBCA04 --description '공식 자료 재확인 필요' --force
+          number=$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file report.md
+          else
+            gh issue create --title "$TITLE" --label "$LABEL" --body-file report.md
+          fi
+      - name: Close tracking issue when clean
+        if: steps.report.outputs.needs_attention != 'true'
+        run: |
+          for number in $(gh issue list --label "$LABEL" --state open --json number --jq '.[].number'); do
+            gh issue close "$number" --comment '자료 점검에서 확인 필요 항목이 없어 닫습니다.'
+          done
