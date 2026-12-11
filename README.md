@@ -2,7 +2,7 @@
 
 **나의 첫 ETF, 이해하고 선택하기.** 국내 상장 ETF의 투자 대상·구성·위험을 읽고, 직접 조건을 골라 비교하는 입문자용 학습 웹사이트입니다.
 
-[공개 사이트](https://wjyi0615.github.io/etf-surf/) · [배포 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/pages.yml) · [가격 갱신 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/update-prices.yml) · [자료 점검 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/data-audit.yml)
+[공개 사이트](https://wjyi0615.github.io/etf-surf/) · [배포 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/pages.yml) · [CI](https://github.com/wjyi0615/etf-surf/actions/workflows/ci.yml) · [가격 갱신 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/update-prices.yml) · [자료 점검 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/data-audit.yml)
 
 > main 배포본 기준입니다. 국내 상장 ETF 32개, 구성자료, 차분한 파란색 디자인을 제공합니다. 배포 완료 여부는 위 배포 기록에서 확인할 수 있습니다.
 
@@ -102,13 +102,21 @@ docs/
   update-status.js                # 가격 갱신 상태
 scripts/                          # 가격 갱신·자료 점검·점검 보고서·목록 검토
 tests/                           # JavaScript·Python 테스트
-.github/workflows/                # 가격 갱신·자료 점검·Pages 배포
+.github/workflows/                # PR 검사·가격 갱신·자료 점검·Pages 배포
 ```
 
 ## 운영 범위와 브랜치
 
 개인별 적합성·매매 시점·투자 비중을 판정하지 않습니다. 설문 추천 경로는 중단 안내만 제공합니다. 로그인·주문·계좌 연결·유료 자문은 없으며 비교 선택은 페이지 메모리에서만 유지됩니다. 법적 적합성이나 데이터 재배포 허가를 보장하지 않습니다. 미해결 사항은 [LEGAL-REVIEW.md](LEGAL-REVIEW.md)와 [KRX-SOURCE-REVIEW.md](KRX-SOURCE-REVIEW.md)에 기록합니다.
 
-`main`은 공개 사이트 기준이며 새 작업은 `codex/` 브랜치에서 진행합니다. 이전 로컬 브랜치 26개와 원격 작업 브랜치 3개를 정리했습니다. 별도 이력·백업은 복구 태그로 보존했습니다. 일부 태그는 workflow 권한 제한으로 로컬에만 있습니다. [브랜치 정리·복구 기록](BRANCHES.md)을 참고하세요.
+### 작업 방식
+
+`main`은 공개 사이트 기준이며 직접 커밋하지 않습니다. 가격 갱신 봇의 자동 커밋만 예외입니다.
+
+1. `main`에서 작업 브랜치를 만듭니다. 이름은 `feat/`(기능), `fix/`(버그), `data/`(자료 갱신), `docs/`(문서), `chore/`(설정·정리) 중 하나로 시작합니다.
+2. 브랜치를 푸시하고 `main` 대상 PR을 엽니다. [CI](https://github.com/wjyi0615/etf-surf/actions/workflows/ci.yml)가 테스트·문법 검사·자료 점검 보고서를 실행합니다.
+3. CI가 통과하고 화면 변경이면 로컬 미리보기로 확인한 뒤 `main`에 merge하고 브랜치를 삭제합니다. merge되면 Pages가 배포합니다.
+
+이전 `codex/` 브랜치 이력은 복구 태그로만 남아 있습니다. 2026-09-29에 이전 로컬 브랜치 26개와 원격 작업 브랜치 3개를 정리했습니다. 별도 이력·백업은 복구 태그로 보존했습니다. 일부 태그는 workflow 권한 제한으로 로컬에만 있습니다. [브랜치 정리·복구 기록](BRANCHES.md)을 참고하세요.
 
 디자인은 [DESIGN.md](DESIGN.md), 동작은 [UX-CONTRACT.md](UX-CONTRACT.md)를 따릅니다.
