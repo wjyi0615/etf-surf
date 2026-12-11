@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [docs/fundamentals.js, docs/catalog-extra.js, docs/data-health.js, docs/similarity.js, scripts/audit_*.cjs]
+    paths: [docs/fundamentals.js, docs/catalog-extra.js, docs/data-health.js, docs/similarity.js, docs/factors.js, data/model/factor-metrics.csv, scripts/audit_*.cjs]
 permissions:
   contents: read
   issues: write
@@ -30,7 +30,7 @@ jobs:
       - name: Build report
         id: report
         run: |
-          node scripts/audit_report.cjs audit.json docs/similarity.js > report.md
+          node scripts/audit_report.cjs audit.json docs/similarity.js docs/factors.js data/model/factor-metrics.csv > report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
