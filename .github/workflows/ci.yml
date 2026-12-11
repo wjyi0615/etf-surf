@@ -23,9 +23,11 @@ jobs:
         run: node tests/surf.cjs
       - name: Python tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Co-movement map matches price bundle
+        run: python scripts/build_similarity.py --check
       - name: Syntax checks
         run: for f in docs/*.js scripts/*.cjs; do node --check "$f"; done
       - name: Data audit report (informational)
         run: |
           node scripts/audit_data.cjs > audit.json || true
-          node scripts/audit_report.cjs audit.json >> "$GITHUB_STEP_SUMMARY"
+          node scripts/audit_report.cjs audit.json docs/similarity.js >> "$GITHUB_STEP_SUMMARY"

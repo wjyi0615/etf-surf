@@ -113,7 +113,7 @@ function descriptionStatus(e){
  if(!e.reading)return '';
  return `<section class="notice" aria-label="설명 자료 확인 상태"><strong>${e.prices.length<2?'설명 자료 · 가격 미확보':'설명 자료 기준일'}</strong><p>자료 기준일 ${esc(e.sourceAsOf||'미확보')} · 출처 확인일 ${esc(e.checkedAt)}<br>${esc(compositionAge({asOf:e.sourceAsOf}))}. 현재 명칭·구성·비용은 최신 공식 자료에서 다시 확인하세요.</p><a href="${url(e.sourceUrl)}" target="_blank" rel="noopener noreferrer">설명의 공식 근거 ↗</a></section>`;
 }
-function detail(ticker){const e=funds.find(x=>x.ticker===ticker);if(!e)return heading('NOT FOUND','상품을 찾지 못했어요')+'<a href="#/explore">탐색으로 돌아가기</a>';const h=e.distributionHistory;return `<a class="back-link" href="${esc(lastCatalog)}">← 목록으로 돌아가기</a>`+heading('ETF OVERVIEW',esc(e.name),`${e.ticker} · ${esc(e.issuer)}`)+notice()+`<p class="notice">${esc(e.description)}</p>${descriptionStatus(e)}<div class="actions">${button(e)}<a href="#/compare">비교 보기 →</a><a href="${url(e.sourceUrl)}" target="_blank" rel="noopener noreferrer">상품 공식 자료 ↗</a></div>${detailGuide(e)}${composition(e)}${nameGuide(e)}<section class="panel section"><h2>상품 기본 정보</h2><dl>${[['유형',esc(e.productType)],['추종지수',esc(e.benchmark)],['최근 종가',F.money(e.price)]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><a href="#/learn/fee">보수 읽는 법 →</a></section><section class="panel section"><h2>최근 1년 가격 흐름</h2>${chart([e])}</section><section class="panel section"><h2>확인한 분배금 내역</h2>${h?`<p>전체 지급 이력이 아닌 일부 내역입니다. 세전 1좌당 금액이며 지급 기준일은 분배락일과 다릅니다.</p><p class="source">확인 ${esc(h.checkedAt)} · <a href="${url(h.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(h.sourceName)} ↗</a></p><div class="table-wrap" tabindex="0" role="region" aria-label="상세 자료 표 · 가로 스크롤"><table><caption>${esc(e.name)} 일부 지급 내역</caption><thead><tr><th>지급 기준일</th><th>실제 지급일</th><th>1좌당 금액</th></tr></thead><tbody>${[...e.distributions].reverse().map(d=>`<tr><td>${d.recordDate}</td><td>${d.paymentDate}</td><td>${F.money(d.amountPerShare)}</td></tr>`).join('')}</tbody></table></div>`:'<p>분배금 자료 미확보. 지급액이 0원이라는 뜻은 아닙니다.</p>'}<p class="muted">이 내역으로 연간 분배율을 계산하지 않으며 가격 차트에도 합산하지 않습니다.</p><a href="#/learn/distribution">분배금 이해하기 →</a></section>${dataAvailability(e)}${similarProducts(e)}`}
+function detail(ticker){const e=funds.find(x=>x.ticker===ticker);if(!e)return heading('NOT FOUND','상품을 찾지 못했어요')+'<a href="#/explore">탐색으로 돌아가기</a>';const h=e.distributionHistory;return `<a class="back-link" href="${esc(lastCatalog)}">← 목록으로 돌아가기</a>`+heading('ETF OVERVIEW',esc(e.name),`${e.ticker} · ${esc(e.issuer)}`)+notice()+`<p class="notice">${esc(e.description)}</p>${descriptionStatus(e)}<div class="actions">${button(e)}<a href="#/compare">비교 보기 →</a><a href="${url(e.sourceUrl)}" target="_blank" rel="noopener noreferrer">상품 공식 자료 ↗</a></div>${detailGuide(e)}${composition(e)}${nameGuide(e)}<section class="panel section"><h2>상품 기본 정보</h2><dl>${[['유형',esc(e.productType)],['추종지수',esc(e.benchmark)],['최근 종가',F.money(e.price)]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><a href="#/learn/fee">보수 읽는 법 →</a></section><section class="panel section"><h2>최근 1년 가격 흐름</h2>${chart([e])}</section><section class="panel section"><h2>확인한 분배금 내역</h2>${h?`<p>전체 지급 이력이 아닌 일부 내역입니다. 세전 1좌당 금액이며 지급 기준일은 분배락일과 다릅니다.</p><p class="source">확인 ${esc(h.checkedAt)} · <a href="${url(h.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(h.sourceName)} ↗</a></p><div class="table-wrap" tabindex="0" role="region" aria-label="상세 자료 표 · 가로 스크롤"><table><caption>${esc(e.name)} 일부 지급 내역</caption><thead><tr><th>지급 기준일</th><th>실제 지급일</th><th>1좌당 금액</th></tr></thead><tbody>${[...e.distributions].reverse().map(d=>`<tr><td>${d.recordDate}</td><td>${d.paymentDate}</td><td>${F.money(d.amountPerShare)}</td></tr>`).join('')}</tbody></table></div>`:'<p>분배금 자료 미확보. 지급액이 0원이라는 뜻은 아닙니다.</p>'}<p class="muted">이 내역으로 연간 분배율을 계산하지 않으며 가격 차트에도 합산하지 않습니다.</p><a href="#/learn/distribution">분배금 이해하기 →</a></section>${dataAvailability(e)}${similarProducts(e)}${movedTogether(e)}`}
 /** Only a dated, validated fund-specific snapshot is rendered as holdings. */
 /** Explain only terms present in the registered product name. */
 function nameGuide(e){
@@ -170,8 +170,48 @@ function comparePair(value){
  if(!e||!R.peers(e,funds).some(x=>x.ticker===second))return false;
  selected=new Set([first,second]);location.hash='#/compare';return true;
 }
-function learn(){return heading('SURF SCHOOL','처음이라 궁금한 것들','상품을 고르기 전에, 한 가지씩 이해해 봐요.')+`<div class="learn-grid">${terms.map(([id,t,b],i)=>`<article class="panel" id="term-${id}"><p class="eyebrow">LESSON ${String(i+1).padStart(2,'0')}</p><h2>${t}</h2><p>${b}</p></article>`).join('')}</div><p class="notice">상품별 위험은 공식 설명서를 확인하세요. <a href="#/method">이 사이트의 출처와 계산 기준 →</a></p>`}
-function method(){return heading('OUR COMPASS','정보 제공 기준과 한계','상품의 구조와 공개 자료를 이해하고 직접 비교하는 학습 도구입니다.')+`<section class="panel"><h2>무엇을 제공하나요?</h2><p>사용자가 선택한 주제·시장·지수에 일치하는 등록 상품을 표시합니다. 개인의 재산, 투자 기간, 손실 수용도에 따라 적합성을 판단하거나 상품을 추천하지 않습니다.</p><p>매수·매도 시점, 투자 비중, 목표 수익률을 제시하지 않으며 주문·계좌 연결·가입 중개 기능을 제공하지 않습니다. 현재 유료 자문, 상품 제휴 수수료, 대가성 노출 순위는 없습니다.</p><p>비교 기준과 자료 시점은 화면에 표시합니다. 성과 순위가 아니며 과거 수익률은 미래 성과를 보장하지 않습니다. 공식 자료 링크는 원문 확인을 위한 것입니다.</p><p>설문 기반 후보 선정 기능은 중단했습니다. 이 안내만으로 법적 적합성을 보장하는 것은 아니며, 수익화·개인화·거래 연결을 추가하기 전에 별도 검토가 필요합니다.</p></section><section class="panel section"><h2>자료와 계산의 범위</h2><p>추가 설명 상품은 가격·보유비중·현재 비용을 확보한 상품과 구분합니다. 오래된 공식 자료 기반 설명은 최신 정책을 재확인해야 합니다. 설명 자료가 있다는 사실이 데이터 재배포 허가를 뜻하지 않습니다.</p><p>NAVER 일별 종가·거래량의 저장 자료를 사용합니다. 가격은 ${funds[0]?.asOf||'미확보'} 기준이며 평일 한국시간 19:23 예약 갱신 설정이 있으며, 실제 실행 상태는 가격 안내와 갱신 기록에서 확인할 수 있습니다. 기본 정보는 2026-09-24~25에 수동 확인한 운용사·거래소 자료로, 각 항목에 원래 기준일을 표시합니다.</p><p>상품별 가격 이력을 따로 보관하며 비교는 선택한 상품 모두에 있는 거래일만 사용합니다. 최근 1년은 공통 마지막 관측일에서 달력상 12개월 전 이하의 가장 가까운 관측 종가를 기준으로 합니다. 수익률 = 마지막 가격 ÷ 시작 가격 − 1. 최대낙폭 = 각 가격 ÷ 그때까지 최고 가격 − 1의 최솟값입니다.</p><p>분배금 재투자, 세금, 거래비용은 별도 계산하지 않습니다. 가격 조정 이력은 독립 검증하지 않아 경제적 총수익률로 해석할 수 없습니다. NAV·지수 시계열이 없어 추적오차도 계산하지 않습니다.</p><p>보수·순자산의 자료 날짜는 상품마다 다르고 일부는 수년 전 자료입니다. 현재 값은 링크된 공식 자료에서 다시 확인하세요. 미확보를 0으로 대체하지 않습니다.</p><p>답변과 비교 목록은 현재 페이지의 메모리에서만 처리합니다. 로그인·서버 저장·분석 추적 도구가 없습니다.</p></section><section class="panel section"><h2>상품별 공식 출처</h2>${funds.map(e=>`<p><a href="${url(e.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(e.name)} ↗</a> · <a href="#/etf/${e.ticker}">항목별 기준일 확인</a></p>`).join('')}</section>`}
+function learn(){return heading('SURF SCHOOL','처음이라 궁금한 것들','상품을 고르기 전에, 한 가지씩 이해해 봐요.')+`<a class="panel section corr-entry" href="#/correlation"><p class="eyebrow">DATA LESSON</p><h2>가격이 함께 움직인 정도 →</h2><p>등록 ETF끼리 최근 1년 동안 얼마나 같은 방향으로 움직였는지 지도로 봐요.</p></a><div class="learn-grid">${terms.map(([id,t,b],i)=>`<article class="panel" id="term-${id}"><p class="eyebrow">LESSON ${String(i+1).padStart(2,'0')}</p><h2>${t}</h2><p>${b}</p></article>`).join('')}</div><p class="notice">상품별 위험은 공식 설명서를 확인하세요. <a href="#/method">이 사이트의 출처와 계산 기준 →</a></p>`}
+/** Co-movement data from scripts/build_similarity.py; never computed in the browser. */
+let S=window.ETF_SIMILARITY;
+function simIndex(){return S&&Array.isArray(S.tickers)?Object.fromEntries(S.tickers.map((t,i)=>[t,i])):{};}
+function fundName(t){return funds.find(e=>e.ticker===t)?.name||t;}
+function corrColor(v){const t=Math.max(-1,Math.min(1,v)),c=t>=0?[53,91,125]:[201,144,68],a=Math.abs(t);return `rgb(${c.map(x=>Math.round(255+(x-255)*a)).join(',')})`;}
+function corrWords(v){return v>=.9?'거의 함께 움직였어요':v>=.6?'대체로 같은 방향이었어요':v>=.3?'약하게 같은 방향이었어요':v>-.3?'관련이 적었어요':'반대로 움직인 편이에요';}
+const exclusionText={low_volatility:'가격 변동이 연 1% 미만이라 상관계수가 의미 없는 잡음이 돼요',short_history:'상장 후 기간이 짧아 1년 비교에 필요한 주간 자료가 부족해요',no_prices:'가격 자료가 없어요'};
+function corrBasis(){return `<p class="notice">가격 기준 ${esc(S.start)} ~ ${esc(S.end)} · 최근 ${S.weeks}주 주간 종가 변화 · 분배금 재투자 미반영 · 매일 가격 갱신 때 다시 계산해요.</p>`;}
+function correlationPage(){
+ const intro=heading('LEARN · CORRELATION','가격이 함께 움직인 정도','최근 1년 동안 주간 가격 변화가 얼마나 같은 방향이었는지(상관계수)를 보여줘요.');
+ if(!S?.tickers?.length)return intro+'<p class="notice">상관 자료를 불러오지 못했어요.</p>';
+ const n=S.tickers.length,names=S.tickers.map(fundName),cell=19,L=200,T=200;
+ let svg=`<svg width="${L+n*cell+88}" height="${T+n*cell+4}" role="img" aria-label="등록 ETF ${n}개의 가격 상관 히트맵">`;
+ names.forEach((nm,i)=>{svg+=`<text x="${L-6}" y="${T+i*cell+cell*.7}" text-anchor="end">${esc(nm)}</text><text transform="translate(${L+i*cell+cell*.7},${T-6}) rotate(-55)">${esc(nm)}</text>`;});
+ S.corr.forEach((row,i)=>row.forEach((v,j)=>{svg+=Number.isFinite(v)?`<rect class="corr-cell" data-i="${i}" data-j="${j}" x="${L+j*cell}" y="${T+i*cell}" width="${cell}" height="${cell}" fill="${corrColor(v)}"><title>${esc(names[i])} · ${esc(names[j])}: ${v.toFixed(2)}</title></rect>`:`<rect x="${L+j*cell}" y="${T+i*cell}" width="${cell}" height="${cell}" fill="#f1f3f5"><title>계산 불가</title></rect>`;}));
+ const params=new URLSearchParams((location.hash||'').split('?')[1]||''),base=S.tickers.includes(params.get('base'))?params.get('base'):S.tickers[0],bi=simIndex()[base];
+ const rows=S.corr[bi].map((v,j)=>[v,j]).filter(([v,j])=>j!==bi&&Number.isFinite(v)).sort((a,b)=>b[0]-a[0]);
+ const excluded=S.excluded.map(x=>`<li>${esc(fundName(x.ticker))} · ${esc(exclusionText[x.reason]||x.reason)}${Number.isFinite(x.annualVol)?` (연 변동 ${(x.annualVol*100).toFixed(2)}%)`:''}</li>`).join('');
+ return intro+`<p class="muted" style="max-width:760px">1에 가까우면 함께 오르내렸고, 0 근처면 관련이 적었어요. <b>비슷하게 움직였다고 구성이 같은 것은 아니에요.</b> 추천이나 순위가 아니며 앞으로도 같게 움직인다는 뜻이 아니에요.</p>${corrBasis()}
+ <section class="panel section corr-desktop"><div class="corr-wrap"><div class="corr-map" tabindex="0" role="region" aria-label="상관 히트맵 · 가로 스크롤">${svg}</svg></div>
+ <aside><h2>읽는 법</h2><div class="corr-scale">${Array.from({length:21},(_,i)=>`<span style="background:${corrColor(i/10-1)}"></span>`).join('')}</div><div class="corr-scale-l"><span>−1 반대로</span><span>0 관련 적음</span><span>+1 함께</span></div>
+ <div id="corr-pair" class="notice" aria-live="polite">칸에 마우스를 올리면 두 상품의 값이 보여요. 누르면 두 상품을 비교해요.</div>
+ <p class="muted small-note">비슷하게 움직인 상품끼리 가까이 오도록 정렬했어요. 대각선을 따라 진하게 뭉친 블록이 함께 움직인 그룹이에요.</p></aside></div></section>
+ <section class="panel section corr-mobile"><p class="muted small-note">가운데 선이 0이에요. 오른쪽은 함께, 왼쪽은 반대로 움직였어요.</p><label class="corr-pick">기준 상품<select id="corr-base">${S.tickers.map(t=>`<option value="${t}"${t===base?' selected':''}>${esc(fundName(t))}</option>`).join('')}</select></label>
+ <ol class="corr-bars">${rows.map(([v,j])=>`<li><a href="#/etf/${S.tickers[j]}">${esc(names[j])}</a><b>${v.toFixed(2)}</b><span class="corr-bar" aria-hidden="true"><i style="${v>=0?`left:50%;width:${v*50}%`:`right:50%;width:${-v*50}%`};background:${corrColor(v>=0?Math.max(v,.35):Math.min(v,-.35))}"></i></span></li>`).join('')}</ol></section>
+ <section class="panel section"><h2>계산에서 뺀 상품 ${S.excluded.length}개</h2><p>금리형·단기채는 따르는 금리와 비용으로 비교해요. <a href="#/guide?topic=cash">금리형 살펴보기 →</a></p><ul>${excluded}</ul></section>
+ <p class="notice">같은 지수 상품끼리는 상관이 ${S.peerMin} 이상이어야 정상이에요. 이 기준은 가격 자료가 깨지지 않았는지 확인하는 데도 써요. <a href="#/method">계산 기준 →</a></p>`;
+}
+function movedTogether(e){
+ const idx=simIndex();if(!S||!S.tickers)return '';
+ const head='<section class="panel section"><h2>비슷하게 움직인 다른 상품</h2>';
+ const ex=S.excluded.find(x=>x.ticker===e.ticker);
+ if(ex)return head+`<p class="notice">이 상품은 가격 상관 비교에서 뺐어요. ${esc(exclusionText[ex.reason]||ex.reason)}.</p></section>`;
+ if(!(e.ticker in idx))return '';
+ const peers=new Set(R.peers(e,funds).map(x=>x.ticker)),i=idx[e.ticker];
+ const list=S.corr[i].map((v,j)=>[v,S.tickers[j]]).filter(([v,t])=>t!==e.ticker&&!peers.has(t)&&Number.isFinite(v)&&v>=.8).sort((a,b)=>b[0]-a[0]).slice(0,3);
+ const body=list.length?list.map(([v,t])=>{const x=funds.find(f=>f.ticker===t);return `<div class="peer-row"><div><a href="#/etf/${t}">${esc(x?.name||t)}</a><small> · ${esc(x?.issuer||'')}</small><p>상관 ${v.toFixed(2)} · ${corrWords(v)}<br><small>${e.benchmark&&x?.benchmark?`투자 기준이 달라요: ${esc(e.benchmark)} / ${esc(x.benchmark)}`:`투자 기준: ${esc(e.benchmark||'미확보')} / ${esc(x?.benchmark||'미확보')} · 같은 지수인지 확인되지 않았어요`}</small></p></div><button class="secondary" data-corr-pair="${e.ticker}:${t}">두 상품 비교 →</button></div>`;}).join(''):'<p>최근 1년 동안 상관 0.8 이상으로 함께 움직인 다른 상품이 없어요.</p>';
+ return head+`<p>같은 지수로 확인된 상품(위 목록)을 빼고, 최근 1년 주간 가격이 상관 0.8 이상으로 함께 움직인 상품을 최대 3개 보여줘요. 움직임이 비슷해도 투자 대상과 위험은 다를 수 있고, 추천이 아니에요.</p>${body}<a href="#/correlation?base=${e.ticker}">전체 상관 지도에서 보기 →</a></section>`;
+}
+function selectPair(a,b){if(a===b||!funds.some(e=>e.ticker===a)||!funds.some(e=>e.ticker===b))return;selected=new Set([a,b]);notify('두 상품을 비교 목록에 담았어요.');location.hash='#/compare';}
+function method(){return heading('OUR COMPASS','정보 제공 기준과 한계','상품의 구조와 공개 자료를 이해하고 직접 비교하는 학습 도구입니다.')+`<section class="panel"><h2>무엇을 제공하나요?</h2><p>사용자가 선택한 주제·시장·지수에 일치하는 등록 상품을 표시합니다. 개인의 재산, 투자 기간, 손실 수용도에 따라 적합성을 판단하거나 상품을 추천하지 않습니다.</p><p>매수·매도 시점, 투자 비중, 목표 수익률을 제시하지 않으며 주문·계좌 연결·가입 중개 기능을 제공하지 않습니다. 현재 유료 자문, 상품 제휴 수수료, 대가성 노출 순위는 없습니다.</p><p>비교 기준과 자료 시점은 화면에 표시합니다. 성과 순위가 아니며 과거 수익률은 미래 성과를 보장하지 않습니다. 공식 자료 링크는 원문 확인을 위한 것입니다.</p><p>설문 기반 후보 선정 기능은 중단했습니다. 이 안내만으로 법적 적합성을 보장하는 것은 아니며, 수익화·개인화·거래 연결을 추가하기 전에 별도 검토가 필요합니다.</p></section><section class="panel section"><h2>자료와 계산의 범위</h2><p>추가 설명 상품은 가격·보유비중·현재 비용을 확보한 상품과 구분합니다. 오래된 공식 자료 기반 설명은 최신 정책을 재확인해야 합니다. 설명 자료가 있다는 사실이 데이터 재배포 허가를 뜻하지 않습니다.</p><p>NAVER 일별 종가·거래량의 저장 자료를 사용합니다. 가격은 ${funds[0]?.asOf||'미확보'} 기준이며 평일 한국시간 19:23 예약 갱신 설정이 있으며, 실제 실행 상태는 가격 안내와 갱신 기록에서 확인할 수 있습니다. 기본 정보는 2026-09-24~25에 수동 확인한 운용사·거래소 자료로, 각 항목에 원래 기준일을 표시합니다.</p><p>상품별 가격 이력을 따로 보관하며 비교는 선택한 상품 모두에 있는 거래일만 사용합니다. 최근 1년은 공통 마지막 관측일에서 달력상 12개월 전 이하의 가장 가까운 관측 종가를 기준으로 합니다. 수익률 = 마지막 가격 ÷ 시작 가격 − 1. 최대낙폭 = 각 가격 ÷ 그때까지 최고 가격 − 1의 최솟값입니다.</p><p>가격 상관은 최근 52주 동안 각 주 마지막 종가의 로그 변화로 계산한 피어슨 상관계수입니다. 미국 자산 상품은 국내 장 마감 시각과 미국 거래 시간이 달라 일간 비교가 왜곡되므로 주간으로 계산합니다. 주간 변동이 연 1% 미만인 금리형·단기채와 26주 미만 자료는 제외합니다. 같은 지수 상품끼리 0.98 미만이면 가격 자료 오류를 의심합니다. <a href="#/correlation">가격 상관 지도 →</a></p><p>분배금 재투자, 세금, 거래비용은 별도 계산하지 않습니다. 가격 조정 이력은 독립 검증하지 않아 경제적 총수익률로 해석할 수 없습니다. NAV·지수 시계열이 없어 추적오차도 계산하지 않습니다.</p><p>보수·순자산의 자료 날짜는 상품마다 다르고 일부는 수년 전 자료입니다. 현재 값은 링크된 공식 자료에서 다시 확인하세요. 미확보를 0으로 대체하지 않습니다.</p><p>답변과 비교 목록은 현재 페이지의 메모리에서만 처리합니다. 로그인·서버 저장·분석 추적 도구가 없습니다.</p></section><section class="panel section"><h2>상품별 공식 출처</h2>${funds.map(e=>`<p><a href="${url(e.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(e.name)} ↗</a> · <a href="#/etf/${e.ticker}">항목별 기준일 확인</a></p>`).join('')}</section>`}
 function dataStatus(){
  const H=window.ETFHealth;
  if(!H)return heading('DATA STATUS','갱신 현황을 불러오지 못했어요')+'<button data-retry>다시 불러오기</button>';
@@ -202,10 +242,10 @@ function render(focus=true){
  if(route==='explore')readCatalogState(arg);
  if(route==='guide'){lastCatalog=location.hash;catalogView=new URLSearchParams((location.hash||'').split('?')[1]||'').get('view')==='returns'?'returns':'basic';}
  const retired=()=>heading('ETF INFORMATION','설문 기반 상품 추천은 제공하지 않습니다','투자 목적·기간·손실 수용도에 따른 상품 선정 기능은 중단했습니다. 관심 있는 투자 주제로 직접 탐색하세요.')+'<a class="button" href="#/guide">투자 주제 살펴보기 →</a>';
- main.innerHTML=({guide,types,questionnaire:retired,result:retired,explore,compare,learn,method,data:dataStatus}[route]|| (route==='etf'?()=>detail(arg):route===''?home:()=>heading('NOT FOUND','페이지를 찾지 못했어요')+'<a href="#/">홈으로 돌아가기</a>'))();
+ main.innerHTML=({guide,types,questionnaire:retired,result:retired,explore,compare,learn,correlation:correlationPage,method,data:dataStatus}[route]|| (route==='etf'?()=>detail(arg):route===''?home:()=>heading('NOT FOUND','페이지를 찾지 못했어요')+'<a href="#/">홈으로 돌아가기</a>'))();
  document.title=(main.querySelector('h1')?.textContent||'나의 첫 ETF, 이해하고 선택하기')+' · ETF Surf';
  document.getElementById('count').textContent=selected.size;
- document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#/'+(route==='etf'?'explore':route==='result'||route==='questionnaire'?'guide':route))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#/'+(route==='etf'?'explore':route==='result'||route==='questionnaire'?'guide':route==='correlation'?'learn':route))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(focus)main.focus({preventScroll:true});
  if(route==='learn'&&arg){document.getElementById('term-'+arg)?.scrollIntoView()}else if(focus)window.scrollTo(0,0);
 }
@@ -234,6 +274,8 @@ function toggleSelection(id){
 }
 main.addEventListener('click',event=>{
  if(event.target.closest('[data-retry]')){location.reload();return;}
+ const corrCell=event.target.closest('rect.corr-cell');if(corrCell){selectPair(S.tickers[corrCell.dataset.i],S.tickers[corrCell.dataset.j]);return;}
+ const corrPair=event.target.closest('[data-corr-pair]');if(corrPair){selectPair(...corrPair.dataset.corrPair.split(':'));return;}
  if(event.target.closest('[data-clear-search]')){
   const input=main.querySelector('[name="query"]');input.value='';query='';
   const data=Object.fromEntries(new FormData(document.getElementById('filters')));
@@ -255,6 +297,7 @@ main.addEventListener('click',event=>{
  const control=event.target.closest('button[data-select]');if(control)toggleSelection(control.dataset.select);
 });
 main.addEventListener('change',event=>{
+ if(event.target.id==='corr-base'){location.hash='#/correlation?base='+encodeURIComponent(event.target.value);return;}
  if(event.target.matches('input[data-select]'))toggleSelection(event.target.dataset.select);
  if(event.target.closest('#discovery')&&event.target.name==='topic'){
   const select=event.target.form.elements.market;
@@ -273,6 +316,11 @@ main.addEventListener('input',event=>{
   }
  }
  if(event.target.name==='monthly'&&event.target.getAttribute('aria-invalid')==='true')validateForm(event.target.form,Object.fromEntries(new FormData(event.target.form)),false);
+});
+main.addEventListener('mouseover',event=>{
+ const c=event.target.closest('rect.corr-cell'),box=document.getElementById('corr-pair');if(!c||!box)return;
+ const i=+c.dataset.i,j=+c.dataset.j,v=S.corr[i][j];
+ box.innerHTML=`<b>${esc(fundName(S.tickers[i]))}</b><br>· <b>${esc(fundName(S.tickers[j]))}</b><div class="corr-big">${v.toFixed(2)}</div>${i===j?'같은 상품':corrWords(v)}${i===j?'':'<br><small>칸을 누르면 두 상품을 비교해요.</small>'}`;
 });
 main.addEventListener('compositionstart',()=>{composing=true;});
 main.addEventListener('compositionend',()=>{composing=false;});
