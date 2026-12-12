@@ -1,138 +1,161 @@
-# ETF Surf
+<div align="center">
 
-**나의 첫 ETF, 이해하고 선택하기.** 국내 상장 ETF의 투자 대상·구성·위험을 읽고, 직접 조건을 골라 비교하는 입문자용 학습 웹사이트입니다.
+# 🌊 ETF Surf
 
-[공개 사이트](https://wjyi0615.github.io/etf-surf/) · [배포 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/pages.yml) · [CI](https://github.com/wjyi0615/etf-surf/actions/workflows/ci.yml) · [가격 갱신 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/update-prices.yml) · [자료 점검 기록](https://github.com/wjyi0615/etf-surf/actions/workflows/data-audit.yml)
+**나의 첫 ETF, 이해하고 선택하기**
 
-> main 배포본 기준입니다. 국내 상장 ETF 33개의 일별 가격, 구성자료, 차분한 파란색 디자인을 제공합니다. 배포 완료 여부는 위 배포 기록에서 확인할 수 있습니다.
+국내 상장 ETF 33개의 가격과 구성을 매일 수집·검증하고,<br>
+"무엇에 투자하고 무엇 때문에 움직이는지"를 입문자 눈높이로 보여주는 학습 사이트
 
-## 현재 범위
+[![Deploy](https://github.com/wjyi0615/etf-surf/actions/workflows/pages.yml/badge.svg)](https://github.com/wjyi0615/etf-surf/actions/workflows/pages.yml)
+[![CI](https://github.com/wjyi0615/etf-surf/actions/workflows/ci.yml/badge.svg)](https://github.com/wjyi0615/etf-surf/actions/workflows/ci.yml)
+[![Price refresh](https://github.com/wjyi0615/etf-surf/actions/workflows/update-prices.yml/badge.svg)](https://github.com/wjyi0615/etf-surf/actions/workflows/update-prices.yml)
+[![Data audit](https://github.com/wjyi0615/etf-surf/actions/workflows/data-audit.yml/badge.svg)](https://github.com/wjyi0615/etf-surf/actions/workflows/data-audit.yml)
 
-| 구분 | 제공 범위 |
+**[👉 사이트 바로가기](https://wjyi0615.github.io/etf-surf/)** · [모델 카드](docs/MODEL-CARD.md) · [운영 문서](OPERATIONS.md)
+
+</div>
+
+![ETF Surf 홈](docs/screenshots/home.png)
+
+## 한눈에 보기
+
+| | |
 |---|---|
-| 상품 | 국내 상장 ETF 33개. 전체 시장이나 인기 순위가 아닙니다. |
-| 가격 | 33개 모두 일별 종가. 공개 범위는 2022-12-29 이후(늦게 상장한 상품은 상장 이후)이며, 저장소에는 상장 이후 최대 6,000거래일을 보관합니다. |
-| 구성자료 | 28개는 공식 자료의 구성종목·비중(1개는 공시 기준일의 전체 구성), 5개는 투자 구조 설명입니다. |
-| 기본 정보 | 확인한 항목만 출처·기준일과 함께 표시합니다. 미확보는 0으로 바꾸지 않습니다. |
-| 분배금 | 일부 상품의 일부 지급 기록이며 전체 이력이 아닙니다. |
+| **33개** | 국내 상장 ETF. 국내·미국 주식, 배당, 채권, 금리형, 금, 반도체 |
+| **매일** | 평일 가격 자동 수집 → 검증 → 상관·요인 재계산 → 배포 |
+| **18,640개 · 불일치 0** | 저장소 개편 때 기존 종가 전체를 새로 받은 값과 재대조한 결과 |
+| **551KB → 213KB** | 상품이 20개에서 33개로 늘어도 줄어든 공개 가격 번들 (gzip 123KB → 81KB) |
+| **R² 0.75 vs 0.11** | 요인 모델 vs 기준 모델의 표본 밖 설명력 중앙값 (walk-forward) |
+| **14쌍 ≥ 0.996** | 같은 지수 상품끼리의 주간 상관. 0.98 밑이면 가격 오류로 경보 |
 
-국내 대표지수·코스닥150, 미국 S&P500·나스닥100, 국내·미국 배당, 채권, CD·KOFR·SOFR 금리형, 금 선물·금 현물, 반도체를 다룹니다. 일본·유럽 지수 상품은 현재 범위에서 제외했습니다. ‘미국’은 상장 국가가 아니라 투자 대상 시장입니다.
+> 추천이나 순위가 아니라 **이해를 돕는 도구**입니다. 개인별 적합성, 매매 시점, 투자 비중은 판단하지 않습니다.
 
-구성자료는 서로 다른 과거 시점의 자료입니다. **33개 모두의 최신·전체 보유 비중을 제공한다는 뜻은 아닙니다.** 공식 자료의 날짜나 항목이 불명확하면 비중을 추정하지 않고 구조 설명과 확인 사유를 표시합니다.
+## 주요 기능
 
-## 이용 흐름
+<table>
+<tr>
+<td width="50%" valign="top">
 
-**관심 주제 → 세부 유형 → 상품 상세 → 근거자료 → 최대 3개 비교**
+**🧭 상관 지도**<br>
+등록 ETF끼리 최근 1년 동안 얼마나 같이 움직였는지 히트맵으로 보여줘요. 비슷하게 움직인 상품끼리 자동으로 묶이고, 칸을 누르면 두 상품을 바로 비교해요.
 
-- **홈·나의 ETF 찾기:** 여섯 주제에서 시장과 세부 유형을 직접 고릅니다. 구조와 위험 설명을 펼쳐볼 수 있습니다.
-- **둘러보기:** 이름·운용사·코드 검색과 자산·시장 필터를 제공합니다. 검색 조건은 URL에 저장됩니다.
-- **상품 상세:** 투자 대상 → 영향 요인 → 위험 → 구성자료 순서로 읽습니다. 날짜와 공식 원문을 함께 표시합니다.
-- **비교:** 기본 정보와 확인된 비용·환헤지·분배 방식 등을 비교합니다. 같은 지수 상품은 확인된 분류가 일치할 때만 연결합니다.
-- **학습·시나리오:** ETF 기초 개념과 가격 이력이 충분한 상품의 과거 적립식 계산을 제공합니다.
-- **요인 분석 (ML):** 상품 상세의 "이 상품을 움직인 요인". 주간 가격 변동을 국내 주식·미국 주식·원·달러·국내 채권·금 다섯 요인으로 분해합니다. 표준화 Ridge 회귀, walk-forward 표본 밖 검증, 기준 모델보다 나을 때만 배포하는 게이트가 있습니다. 자세한 내용은 [모델 카드](docs/MODEL-CARD.md)를 보세요.
-- **가격 상관 지도:** 배우기 → "가격이 함께 움직인 정도". 최근 52주 주간 상관을 데스크톱은 히트맵, 모바일은 기준 상품별 목록으로 보여줍니다. 상품 상세에는 같은 지수가 아닌데 상관 0.8 이상으로 함께 움직인 상품을 최대 3개 표시합니다. 추천이나 순위가 아니며 구성이 같다는 뜻이 아닙니다.
-- **자료 현황:** 상세 페이지·하단·가격 안내에서 접근합니다. 상품별 출처와 재확인 필요 항목을 확인할 수 있습니다.
+![가격 상관 지도](docs/screenshots/correlation.png)
 
-채도 낮은 파랑, 밝은 중립 배경, 흰 카드를 사용합니다. PC·모바일 레이아웃, 키보드 초점, 선택 문구를 지원합니다.
+</td>
+<td width="50%" valign="top">
 
-| 홈 주제 선택 | 나의 ETF 찾기 |
+**🤖 요인 분석 (ML)**<br>
+상품의 주간 가격 변동을 국내 주식·미국 주식·원·달러·국내 채권·금 다섯 요인으로 나눠요. "미국 배당 ETF는 주가만큼 환율 영향도 컸다" 같은 설명을 숫자로 보여줘요.
+
+![요인 분석](docs/screenshots/factors.png)
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**⚖️ 최대 3개 비교**<br>
+공통 거래일 기준 가격 흐름, 확인된 비용·환헤지·분배 방식을 나란히 봐요. 금 현물과 금 선물처럼 "같은 금인데 왜 다르지?"를 확인할 수 있어요.
+
+![금 현물 vs 선물 비교](docs/screenshots/compare.png)
+
+</td>
+<td width="50%" valign="top">
+
+**📑 근거가 있는 정보만**<br>
+- 모든 숫자에 **출처와 기준일**을 붙여요
+- 확인하지 못한 값은 0으로 채우지 않고 **"미확보"**로 표시해요
+- 구성자료 날짜가 불명확하면 비중을 추정하지 않아요
+- 기준일이 지난 자료는 매주 자동 점검해 **이슈로 올려요**
+
+</td>
+</tr>
+</table>
+
+## 데이터 파이프라인
+
+```mermaid
+flowchart LR
+    N[NAVER 일별 시세] -->|평일 3회 예약<br/>최근 40거래일| C[종목별 CSV<br/>data/prices]
+    C -->|과거 종가 수정 감지<br/>달력 일치 검사| B[공개 번들<br/>docs/prices.js]
+    B --> S[주간 상관<br/>similarity.js]
+    B --> F[요인 모델 학습<br/>factors.js]
+    F -->|기준 모델보다<br/>나을 때만| G{배포 게이트}
+    S --> P[GitHub Pages]
+    G --> P
+    B --> P
+    S -. 같은 지수 상관 < 0.98 .-> I[자료 점검 이슈]
+    G -. 게이트 실패 .-> I
+    O[공식 출처<br/>fundamentals.js] -. 기준일 경과 .-> I
+```
+
+- **전부 아니면 전무:** 한 종목이라도 수집에 실패하면 어떤 파일도 바꾸지 않고, 마지막 정상 가격을 유지해요.
+- **공급자 수정 감지:** 이미 저장된 날의 종가가 바뀌어 오면 멈추고, 검토 후 `--full --accept-revisions`로만 반영해요.
+- **재현 가능:** 상관·요인 결과는 가격 번들만으로 결정돼요. CI가 다시 계산해서 커밋된 파일과 다르면 실패해요.
+- **나쁜 데이터가 자기 수정을 막지 않게:** 실제 데이터 기반 점검은 가격 갱신 작업 안에서는 건너뛰고, 이상은 이슈로 보내요.
+- **빈 커밋 없음:** GitHub 예약 실행이 6~17시간씩 밀려서 예비 시각을 두었고, 새 거래일이 없으면 아무것도 커밋하지 않아요.
+
+## 요인 모델 (ML)
+
+| 항목 | 내용 |
 |---|---|
-| ![홈 주제 선택 화면](docs/screenshots/topics.png) | ![나의 ETF 찾기 화면](docs/screenshots/guide.png) |
+| 목적 | 과거 주간 가격 변동을 다섯 시장 요인으로 **설명** (예측·추천 아님) |
+| 요인 | 등록 ETF로 구성. 미국 주식·금은 원·달러를 빼서 환율 중복 제거 |
+| 모델 | 요인 표준화 후 Ridge 회귀, 페널티는 walk-forward로 선택 |
+| 평가 | 78주 학습 → 4주 예측을 반복하는 확장 창 표본 밖 R² |
+| 배포 게이트 | 국내 주식 하나만 쓴 OLS보다 나을 때만 교체, 아니면 이전 모델 유지 |
+| 모니터링 | 최근 52주 재학습으로 민감도 변화 감지, 날짜별 학습 기록 CSV |
 
-스크린샷은 2026-12-11 main 기준 1280px 데스크톱 화면입니다.
+자세한 입력·한계는 [모델 카드](docs/MODEL-CARD.md)에 있어요.
 
-## 로컬 실행
+## 빠른 시작
 
-저장소 루트에서 실행합니다. 별도 빌드나 API 키가 필요하지 않습니다.
+별도 빌드나 API 키 없이 실행돼요.
 
 ```sh
+# 미리보기
 python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
-```
 
-[로컬 홈](http://127.0.0.1:8000/) · [둘러보기](http://127.0.0.1:8000/#/explore) · [구성자료 예시](http://127.0.0.1:8000/#/etf/232080)
-
-Python 3는 미리보기·가격 갱신, Node.js는 JavaScript 테스트에 사용합니다. 파일 직접 열기보다 HTTP 미리보기를 권장합니다.
-
-## 검증
-
-```sh
+# 테스트
 node tests/surf.cjs
-python3 -m unittest discover -s tests -p 'test_*.py' -v
-node --check docs/app.js
-node --check docs/rules.js
-node scripts/audit_data.cjs > /tmp/etf-data-health.json
-node scripts/audit_report.cjs /tmp/etf-data-health.json
+python3 -m unittest discover -s tests -p 'test_*.py'
+
+# 재현성 확인 (가격 번들 → 상관·요인 결과)
+python3 scripts/build_similarity.py --check
+python3 scripts/build_factors.py --check
 ```
 
-상품 검색·필터·URL 복원, 33개 상세 구성자료, 가격 번들 형식(공통 달력·상품별 시작 위치), 공통 기간 계산, 미확보 처리, 가격 갱신 실패 시 기존 자료 보존을 검증합니다. 중단된 추천 로직도 기존 81개 답변 조합 회귀 테스트에 남아 있습니다. 자료 점검 보고서는 출처·날짜 오류가 있으면 종료 코드 1을 반환할 수 있습니다. `audit_report.cjs`는 같은 결과를 Markdown 표로 바꿉니다.
+## 기술 스택
 
-실제 브라우저 검증과 정적 감사의 한계는 [UI-VERIFICATION.md](UI-VERIFICATION.md)에 기록합니다.
+| 영역 | 사용 |
+|---|---|
+| 화면 | 바닐라 JavaScript, HTML, CSS (프레임워크·빌드 없음) |
+| 데이터·ML | Python 표준 라이브러리만 사용 (numpy 없이 회귀·군집 직접 구현) |
+| 자동화 | GitHub Actions: 가격 수집, CI, 주간 자료 점검, Pages 배포 |
+| 테스트 | Node 회귀 테스트 + Python unittest, 합성 데이터로 시장 변화에 흔들리지 않게 |
 
-## 데이터와 계산
-
-- 가격 수익률: `마지막 가격 / 시작 가격 - 1`.
-- 최대낙폭: `min(각 가격 / 당시까지 최고 가격 - 1)`.
-- 최근 1년은 마지막 관측일의 12개월 전 이하에서 가장 가까운 종가를 사용합니다. 비교는 선택 상품 모두의 공통 거래일 기준입니다.
-- 가격 미확보 상품이 비교에 포함되면 공통 기간 성과·차트를 계산하지 않습니다. 기본 정보 비교는 가능합니다.
-- 분배금 재투자·세금·매매비용은 반영하지 않습니다. 공급자 가격 조정 이력을 독립 검증하지 않아 총수익률로 해석할 수 없습니다.
-- 가격 상관: 각 ISO 주 마지막 종가의 로그 변화, 최근 52주, 피어슨 상관. 국내 상장 미국 자산 상품은 장 마감 시각 차이로 일간 상관이 낮게 나오므로 주간을 씁니다. 연 변동 1% 미만(금리형·단기채)과 26주 미만은 제외하고 사유를 표시합니다. 표시 순서는 평균 연결 군집화(거리 1 − r)로 정합니다.
-- NAV·추적오차·호가 스프레드는 제공하지 않습니다. 다른 지수의 수익률 차이를 운용 능력 순위로 해석하지 않습니다.
-- 적립식 시나리오는 12·36·60회 납입을 지원합니다. 월 첫 관측 종가로 정수 단위 매수하고 잔여 현금을 이월하며, 이력이 부족하면 계산하지 않습니다.
-
-가격은 NAVER 저장 자료, 설명·기본 정보·구성자료는 상품별 공식 출처를 사용합니다. 자료 기준일과 출처 확인일은 다릅니다. 오래된 문서를 다시 열었다고 최신 보유내역이 되는 것은 아닙니다. 같은 지수의 다른 ETF 비중을 복제하지 않습니다.
-
-## 갱신과 배포
-
-- 가격 갱신: 등록된 33개 전체를 대상으로 평일 한국시간 19:23에 예약 실행하고, 23:47과 다음 날 04:13에 예비 실행합니다. GitHub 예약 실행은 대기열 상황에 따라 크게 늦거나(2026-10~12 기록상 6~17시간) 빠질 수 있어 예비 시각을 둡니다. 새 거래일이 없으면 파일을 바꾸지 않아 빈 커밋이 생기지 않습니다.
-- 자료 점검: 매주 월요일 09:41과 기본 정보 변경 시 `audit_data.cjs`를 실행합니다. 출처·날짜 오류나 기준일이 지난 항목이 있으면 `data-freshness` 라벨 이슈 하나를 열거나 갱신하고, 모두 해결되면 닫습니다. 점검은 자료를 수정하지 않습니다.
-- 실패하면 마지막 정상 가격을 보존하고 실패 상태를 표시합니다.
-- 가격 원본은 상품별 `data/prices/<코드>.csv`(날짜·종가·거래량)입니다. 새 상품은 전체 이력을 받고, 기존 상품은 최근 40거래일만 받아 뒤에 붙입니다. 겹치는 날의 종가가 저장값과 다르면 공급자가 과거 가격을 수정한 것으로 보고 아무 파일도 바꾸지 않은 채 실패합니다. 한 상품이라도 실패하면 전체를 반영하지 않습니다.
-- 공개용 `docs/prices.js`(형식 2)는 CSV에서 생성합니다. 공통 거래일 목록을 한 번만 싣고, 상품별 시작 위치·종가·마지막 거래량만 담습니다. 33개 기준 약 213KB(gzip 81KB)로, 이전 형식의 20개 551KB(gzip 123KB)보다 작습니다.
-- 가격 수집이 성공하면 `scripts/build_similarity.py`가 `docs/similarity.js`를 다시 만듭니다. 결과는 가격 번들만으로 정해지며, CI가 다시 계산해 커밋된 파일과 다르면 실패합니다.
-- 같은 지수 상품끼리 상관이 0.98 미만이면 가격 자료 오류로 보고 자료 점검 이슈에 올립니다. 이 점검과 실제 데이터 기반 테스트는 가격 갱신 작업 안에서는 건너뜁니다. 잘못된 스냅샷이 그것을 고칠 갱신까지 막지 않게 하기 위해서입니다.
-- 상관 계산 다음에 `scripts/build_factors.py --record`가 요인 모델을 다시 학습합니다. 기준 모델보다 낫지 않으면 이전 모델을 유지하고 자료 점검 이슈에 오류로 올립니다.
-- 가격 수집은 구성자료·보수·분배금의 날짜를 갱신하지 않습니다.
-- 수동 가격 수집: `python3 scripts/update_prices.py`. 전체 재수집·수정 이력 점검은 `--full`, 검토 후 수정값 반영은 `--full --accept-revisions`입니다. Actions에서는 `Refresh ETF Surf prices`를 수동 실행하며 `full`을 선택할 수 있습니다.
-- 상품 추가: 설명은 `docs/catalog-extra.js`, 표시 정보는 `data/universe.json`에 등록하면 다음 수집 때 전체 이력을 받습니다.
-- Pages는 main 변경, 가격 갱신 작업 완료 또는 수동 실행을 통해 배포합니다. 작업 브랜치의 미리보기와 공개 배포는 별개입니다.
-
-[자료 관리 절차](DATA-MAINTENANCE.md) · [상품 범위와 근거](REPRESENTATIVE-ETF-PLAN.md) · [카탈로그 검토 도구](CATALOG-IMPORT.md)
-
-## 파일 구조
+## 저장소 구조
 
 ```text
-docs/
-  index.html / app.js / style.css  # 공용 화면·탐색·상세·비교
-  catalog-extra.js                # 설명 중심 13개 상품 (가격은 수집 시 연결)
-  prices.js                       # 33개 가격 공개 번들 (형식 2, 자동 생성)
-  fundamentals.js                 # 공식 출처·기본 정보·구성·분배금
-  data-core.js / rules.js          # 검증·필터·설명·계산
-  data-health.js                  # 공용 출처·날짜 점검
-  similarity.js                   # 주간 가격 상관·제외 사유·같은 지수 점검 (자동 생성)
-  factors.js                      # 요인 노출 모델 결과 (자동 생성)
-  MODEL-CARD.md                   # 요인 모델 목적·평가·게이트·한계
-  update-status.js                # 가격 갱신 상태
-data/
-  universe.json                   # 기존 20개 상품 표시 정보
-  prices/<코드>.csv               # 상품별 가격 원본 (자동 수집)
-  model/factor-metrics.csv        # 날짜별 학습 기록 (λ, 표본 밖 R², 게이트)
-scripts/                          # 가격 갱신·상관 계산·자료 점검·점검 보고서·목록 검토
-tests/                           # JavaScript·Python 테스트
-.github/workflows/                # PR 검사·가격 갱신·자료 점검·Pages 배포
+docs/        사이트 (index.html, app.js, style.css) + 자동 생성 데이터 (prices, similarity, factors)
+data/        가격 원본 CSV, 상품 표시 정보, 모델 학습 기록
+scripts/     가격 수집, 상관 계산, 요인 모델, 자료 점검
+tests/       JavaScript·Python 테스트
+.github/     CI, 가격 갱신, 자료 점검, Pages 배포 워크플로
 ```
 
-## 운영 범위와 브랜치
+## 문서
 
-개인별 적합성·매매 시점·투자 비중을 판정하지 않습니다. 설문 추천 경로는 중단 안내만 제공합니다. 로그인·주문·계좌 연결·유료 자문은 없으며 비교 선택은 페이지 메모리에서만 유지됩니다. 법적 적합성이나 데이터 재배포 허가를 보장하지 않습니다. 미해결 사항은 [LEGAL-REVIEW.md](LEGAL-REVIEW.md)와 [KRX-SOURCE-REVIEW.md](KRX-SOURCE-REVIEW.md)에 기록합니다.
+| 문서 | 내용 |
+|---|---|
+| [OPERATIONS.md](OPERATIONS.md) | 제공 범위, 계산 기준, 갱신·배포, 작업 방식(브랜치·PR) |
+| [docs/MODEL-CARD.md](docs/MODEL-CARD.md) | 요인 모델의 목적·평가·게이트·한계 |
+| [DATA-MAINTENANCE.md](DATA-MAINTENANCE.md) | 공식 자료 확인·갱신 절차 |
+| [REPRESENTATIVE-ETF-PLAN.md](REPRESENTATIVE-ETF-PLAN.md) | 상품 선정 범위와 근거 |
+| [DESIGN.md](DESIGN.md) · [UX-CONTRACT.md](UX-CONTRACT.md) | 디자인과 화면 동작 기준 |
+| [LEGAL-REVIEW.md](LEGAL-REVIEW.md) · [KRX-SOURCE-REVIEW.md](KRX-SOURCE-REVIEW.md) | 운영 범위와 자료 출처 검토 |
 
-### 작업 방식
+## 운영 범위
 
-`main`은 공개 사이트 기준이며 직접 커밋하지 않습니다. 가격 갱신 봇의 자동 커밋만 예외입니다.
-
-1. `main`에서 작업 브랜치를 만듭니다. 이름은 `feat/`(기능), `fix/`(버그), `data/`(자료 갱신), `docs/`(문서), `chore/`(설정·정리) 중 하나로 시작합니다.
-2. 브랜치를 푸시하고 `main` 대상 PR을 엽니다. [CI](https://github.com/wjyi0615/etf-surf/actions/workflows/ci.yml)가 테스트·문법 검사·자료 점검 보고서를 실행합니다.
-3. CI가 통과하고 화면 변경이면 로컬 미리보기로 확인한 뒤 `main`에 merge하고 브랜치를 삭제합니다. merge되면 Pages가 배포합니다.
-
-이전 `codex/` 브랜치 이력은 복구 태그로만 남아 있습니다. 2026-09-29에 이전 로컬 브랜치 26개와 원격 작업 브랜치 3개를 정리했습니다. 별도 이력·백업은 복구 태그로 보존했습니다. 일부 태그는 workflow 권한 제한으로 로컬에만 있습니다. [브랜치 정리·복구 기록](BRANCHES.md)을 참고하세요.
-
-디자인은 [DESIGN.md](DESIGN.md), 동작은 [UX-CONTRACT.md](UX-CONTRACT.md)를 따릅니다.
+로그인·주문·계좌 연결·유료 자문이 없고, 비교 선택은 페이지 안에서만 유지돼요. 가격은 NAVER 저장 자료이며 분배금 재투자·세금·매매비용을 반영하지 않아요. 법적 적합성이나 데이터 재배포 허가를 보장하지 않으며, 검토 기록은 위 문서에 있어요.
