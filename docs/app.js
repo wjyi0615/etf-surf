@@ -19,7 +19,7 @@ const topics={
 const markets={korea:'국내',us:'미국',global:'글로벌'};
 function topicFunds(topic){return funds.filter(e=>!Object.hasOwn(topics,topic)||topics[topic].groups.includes(e.group));}
 function subtype(e){return e.group==='rates'?(['459580','357870'].includes(e.ticker)?'cd':['423160','449170'].includes(e.ticker)?'kofr':e.group):e.group;}
-function topicCards(){return `<section class="section"><div class="section-head"><h2>어떤 투자 주제가 궁금한가요?</h2><a href="#/explore">전체 보기 →</a></div><p class="muted">관심 있는 주제부터 ETF를 살펴보세요.</p><div class="topic-grid">${Object.entries(topics).map(([key,t])=>`<a class="topic-card" href="#/guide?topic=${key}"><h3>${t.title}</h3><p>${t.description}</p><span>살펴보기 →</span></a>`).join('')}</div><p class="muted"><small>탐색을 위한 주제 구분입니다. 배당·테마 ETF도 주식에 투자할 수 있어요.</small></p></section>`;}
+function topicCards(){return `<section class="section"><div class="section-head"><h2>투자 주제별 안내</h2><a href="#/">ETF 목록 →</a></div><p class="muted">주제마다 구조와 위험을 설명하고, 세부 유형으로 나눠 보여줘요.</p><div class="topic-grid">${Object.entries(topics).map(([key,t])=>`<a class="topic-card" href="#/guide?topic=${key}"><h3>${t.title}</h3><p>${t.description}</p><span>살펴보기 →</span></a>`).join('')}</div><p class="muted"><small>탐색을 위한 주제 구분입니다. 배당·테마 ETF도 주식에 투자할 수 있어요.</small></p></section>`;}
 const groups={kosdaq:'코스닥150',aggregatebond:'국내 종합채권',longgovernment:'국고채10년',ustreasury:'미국 국채',ussemiconductor:'미국 반도체',sofr:'달러 SOFR',kospi:'국내 대표지수',sp500:'미국 S&P500',nasdaq:'미국 나스닥100',krdividend:'국내 배당',usdividend:'미국 배당',government:'국내 국고채',shortbond:'단기채권',rates:'CD·KOFR 금리',gold:'금 선물',goldspot:'금 현물',semiconductor:'반도체'};
 const groupNotes={sp500:'같은 S&P500이라도 비용과 분배 정책이 달라요. 가격 차트는 분배금 재투자 성과가 아니에요.',nasdaq:'S&P500과 구성종목·업종 비중이 달라요. 미국 시장에 관심이 있다는 이유만으로 자동 후보에 포함하지 않아요.',shortbond:'단기채도 원금 보장 상품은 아니에요. 서로 다른 채권 지수를 따를 수 있어요.',gold:'선물 ETF는 만기 계약을 교체하며 투자해요. 현물 ETF와 성과가 다를 수 있어요.',goldspot:'금 실물을 보유해요. 보관비용이 들고 금 가격·환율에 따라 손실이 날 수 있어요.',rates:'CD와 KOFR는 서로 다른 금리예요. 합성 ETF는 예금이 아니며 거래상대방 위험이 있어요.',usdividend:'미국 배당주에 투자해요. 분배금뿐 아니라 가격·환율 변화도 함께 봐야 해요.'};
 const questions=[['goal','어떤 것을 먼저 알아보고 싶나요?',[['growth','자산을 꾸준히 키우는 투자'],['income','분배금을 받는 투자'],['learn','아직 몰라요 · 시장부터 이해하기']]],['horizon','이 돈을 언제 사용할 예정인가요?',[['short','1년 이내'],['medium','1년 이후 ~ 3년'],['long','3년보다 나중에']]],['risk','투자금이 줄어들 수 있다는 점은 어떤가요?',[['none','원금 손실은 받아들이기 어려워요'],['cautious','손실 가능성은 알지만 변동이 부담돼요'],['accept','큰 하락도 가능하다는 점을 이해해요']]],['market','어느 시장이 궁금한가요?',[['any','아직 정하지 않았어요'],['korea','국내 시장'],['us','미국 시장']]]];
@@ -36,7 +36,48 @@ function fundamental(e,key){const r=e.metadata[key];if(!r)return '미확보';con
 function button(e){return `<button data-select="${e.ticker}" aria-pressed="${selected.has(e.ticker)}">${selected.has(e.ticker)?'비교에서 제외':'비교에 담기'}</button>`}
 function bar(){return `<div class="compare-bar ${selected.size?'has-selection':''}" role="region" aria-label="비교 목록"><div><strong>${selected.size} / 3 선택</strong><span>${selected.size?funds.filter(e=>selected.has(e.ticker)).map(e=>esc(e.name)).join(' · '):'함께 살펴볼 ETF를 최대 3개 선택하세요.'}</span></div>${selected.size?'<a href="#/compare">선택한 ETF 비교 →</a>':'<span class="selection-help">목록의 비교 항목을 선택하세요</span>'}</div>`;}
 function card(e){const x=R.explanation(e);return `<article class="card"><span class="badge">${categories[e.category]} · ${esc(markets[e.region]||e.region)}</span><h3><a href="#/etf/${e.ticker}">${esc(e.name)}</a></h3><small>${e.ticker} · ${esc(e.issuer)}</small><p>${esc(e.description)}</p><details><summary>왜 살펴볼까요?</summary><p><b>선정 이유</b> · ${esc(x.why)}</p><p class="risk"><b>주요 위험</b> · ${esc(x.risk)}</p><p><b>확인할 지표</b> · ${esc(x.check)}</p></details><small>추종지수 · ${esc(e.benchmark||'미확보')}</small><div class="actions">${button(e)}<a href="#/etf/${e.ticker}">자세히 →</a></div></article>`}
-function home(){return `<section class="hero"><div><p class="eyebrow">UNDERSTAND FIRST. SURF NEXT.</p><h1>첫 ETF,<br>나만의 방향을<br>찾아보세요.</h1><p class="muted">수익률 숫자보다, 무엇에 투자하는지부터.<br>관심 있는 투자 대상과 방식을 고르고<br>선택의 이유를 차근차근 이해해요.</p><div class="actions"><a class="button" href="#/guide">관심 주제로 ETF 찾기 ↗</a><a class="button secondary" href="#/explore">먼저 둘러보기</a></div><p><small>로그인 없이 · 답변은 서버에 저장하지 않아요</small></p></div><div class="ocean" aria-hidden="true"><svg viewBox="0 0 480 400" preserveAspectRatio="none"><circle cx="354" cy="78" r="39" fill="#f1d39a"/><path d="M0 180 Q120 80 240 180 T480 180 V400 H0Z" fill="#bed0df"/><path d="M0 270 Q120 160 240 270 T480 270 V400 H0Z" fill="#86a6c0"/><path d="M0 335 Q120 230 240 335 T480 335 V400 H0Z" fill="#355b7d"/></svg><div class="ticket"><span class="eyebrow">MY FIRST ETF</span><strong>이해하고,<br>비교하고,<br>선택하기.</strong><p>나의 속도로 시작하는 투자</p></div></div></section><div class="steps"><div><b>01 / FIND</b><h3>관심 주제 찾기</h3><p>무엇에 투자하는지 살펴봐요.</p></div><div><b>02 / COMPARE</b><h3>차이를 이해하기</h3><p>비용과 위험을 함께 비교해요.</p></div><div><b>03 / LEARN</b><h3>한 걸음 배우기</h3><p>궁금한 용어를 바로 알아봐요.</p></div></div>${topicCards()}`}
+// Home is the catalogue: tabs by what the ETF invests in, cards by tracked index, compare in one tap.
+const homeTabs=[
+ ['all','전체',null,'등록된 상품을 투자 대상별로, 같은 지수끼리 묶었어요. 추천이나 순위가 아니에요.'],
+ ['kr','국내 주식',['kospi','kosdaq'],'한국 거래소에 상장된 기업 주식에 투자해요.'],
+ ['us','미국 주식',['sp500','nasdaq'],'미국 기업 주식에 원화로 투자해요. 주가와 함께 원·달러 환율도 영향을 줘요.'],
+ ['div','배당',['krdividend','usdividend'],'배당을 많이 주는 기업에 투자해요. 배당이 원금을 지켜주지는 않아요.'],
+ ['semi','반도체',['semiconductor','ussemiconductor'],'한 산업에 집중해서 시장 전체보다 크게 움직일 수 있어요.'],
+ ['bond','채권',['government','longgovernment','aggregatebond','shortbond','ustreasury'],'이자를 주는 채권에 투자해요. 금리가 오르면 채권 가격은 내려가요.'],
+ ['cash','금리형',['rates','sofr'],'짧은 금리를 따라 조금씩 쌓이는 상품이에요. 예금처럼 보호되지는 않아요.'],
+ ['gold','금',['gold','goldspot'],'금 가격을 따라가요. 현물과 선물은 구조가 달라요.'],
+];
+const groupInfo={kospi:['KOSPI200','한국 대표 기업 200개'],kosdaq:['코스닥150','코스닥 대표 기업 150개'],sp500:['S&P 500','미국 대표 기업 500개'],nasdaq:['나스닥100','나스닥 대형 기술·성장 기업 100개'],
+ krdividend:['국내 배당','배당 성향이 높은 한국 기업'],usdividend:['미국 배당 다우존스','배당을 꾸준히 준 미국 기업 100개'],semiconductor:['국내 반도체','한국 반도체 기업'],ussemiconductor:['미국 반도체','미국 반도체 기업'],
+ government:['국고채 3년','정부가 발행한 3년 만기 채권'],longgovernment:['국고채 10년','금리 변화에 더 민감한 10년 채권'],aggregatebond:['종합채권','국채·회사채를 함께 담은 채권'],shortbond:['단기채','만기가 짧은 채권'],ustreasury:['미국 국채 10년','환헤지한 미국 정부 채권'],
+ rates:['CD·KOFR 금리','매일 쌓이는 원화 단기 금리'],sofr:['달러 SOFR 금리','달러 단기 금리 + 원·달러 환율'],gold:['금 선물','금 선물 계약 · 환헤지'],goldspot:['금 현물','KRX 금시장의 실물 금']};
+function annualVol(e){const p=e.prices.slice(-253);if(p.length<60)return null;const r=p.slice(1).map((v,i)=>Math.log(v/p[i])),m=r.reduce((a,b)=>a+b,0)/r.length;return Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/(r.length-1)*252);}
+function moveTag(list){const v=list.map(annualVol).filter(Number.isFinite).sort((a,b)=>a-b);if(!v.length)return '';const m=v[Math.floor(v.length/2)];
+ const [cls,label]=m<.02?['calm','변동 매우 작음']:m<.12?['','변동 작음']:m<.25?['','변동 보통']:['hot','변동 큼'];return `<span class="move-tag ${cls}" title="최근 1년 일간 가격 변동(연율) ${(m*100).toFixed(1)}%">${label}</span>`;}
+function sparkline(e,w=112,h=32){const p=e.prices.slice(-253);if(p.length<2)return '<span class="muted small-note">가격 없음</span>';const lo=Math.min(...p),hi=Math.max(...p),x=i=>i/(p.length-1)*w,y=v=>h-2-(v-lo)/((hi-lo)||1)*(h-4);
+ return `<svg class="spark ${p.at(-1)>=p[0]?'up':'down'}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${p.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('')}"/></svg>`;}
+function compactButton(e){const on=selected.has(e.ticker);return `<button class="add-compare" data-select="${e.ticker}" data-compact="1" aria-pressed="${on}" aria-label="${esc(e.name)} ${on?'비교에서 빼기':'비교에 담기'}">${on?'✓ 담김':'+ 비교'}</button>`;}
+function homeRow(e){const y=e.returns.year;return `<li class="etf-row"><div class="etf-name"><a href="#/etf/${e.ticker}">${esc(e.name)}</a><small>${esc(e.issuer)} · ${e.ticker}</small></div>
+ <div class="etf-spark">${sparkline(e)}</div><div class="etf-num"><span>1년</span><b class="${y<0?'neg':''}">${y==null?'—':F.percent(y)}</b></div>
+ <div class="etf-num"><span>총보수</span><b>${e.expenseRatio==null?'미확보':(e.expenseRatio*100).toFixed(2)+'%'}</b></div>${compactButton(e)}</li>`;}
+function homeGroup(g,list){if(!list.length)return '';const [title,sub]=groupInfo[g]||[g,''];const same=list.length>1&&list.every(e=>e.benchmark&&e.benchmark===list[0].benchmark);
+ return `<article class="group-card"><div class="gc-head"><div><h3>${esc(title)} <span class="count">${list.length}</span></h3><p>${esc(sub)} ${moveTag(list)}</p></div>
+ ${list.length>1?`<button class="ghost" data-select-group="${g}">${list.length>3?'앞의 3개':list.length+'개 한번에'} 비교 →</button>`:''}</div>
+ ${same?'<p class="gc-hint">같은 지수를 따라요. 차이는 운용사·보수·거래량이에요.</p>':''}<ul>${list.map(homeRow).join('')}</ul></article>`;}
+function homeState(){const p=new URLSearchParams((location.hash||'').split('?')[1]||'');const tab=homeTabs.some(t=>t[0]===p.get('tab'))?p.get('tab'):'all';return {tab,q:(p.get('q')||'').slice(0,40)};}
+function homeGroups(st){
+ const pool=st.q?C.filterEtfs(funds,{category:'all',query:st.q,group:'all',region:'all'}):funds;
+ const t=homeTabs.find(x=>x[0]===st.tab),gs=st.q||!t[2]?homeTabs.slice(1).flatMap(x=>x[2]):t[2];
+ const html=gs.map(g=>homeGroup(g,pool.filter(e=>e.group===g))).join('');
+ return html||`<div class="empty panel"><h2>"${esc(st.q)}"에 맞는 상품이 없어요</h2><p>상품명, 운용사, 종목코드, 지수 이름으로 찾아보세요.</p></div>`;
+}
+function home(){const st=homeState(),t=homeTabs.find(x=>x[0]===st.tab);
+ const counts=Object.fromEntries(homeTabs.map(([k,,gs])=>[k,gs?funds.filter(e=>gs.includes(e.group)).length:funds.length]));
+ return `<section class="home-intro"><div><p class="eyebrow">ETF SURF</p><h1>무엇에 투자하는지부터<br>골라보세요</h1></div>
+ <label class="home-search"><span aria-hidden="true">🔍</span><input id="home-q" type="search" value="${esc(st.q)}" placeholder="상품명, 운용사, 종목코드" aria-label="ETF 검색" autocomplete="off"></label></section>
+ ${notice()}<div class="home-tabs" role="navigation" aria-label="투자 대상">${homeTabs.map(([k,l])=>`<a href="#/?tab=${k}" ${k===st.tab&&!st.q?'aria-current="true"':''}>${l} <span>${counts[k]}</span></a>`).join('')}</div>
+ <p class="tab-desc">${st.q?`"${esc(st.q)}" 검색 결과예요.`:esc(t[3])}</p><div id="home-groups" class="home-groups">${homeGroups(st)}</div>
+ <p class="home-more"><a href="#/explore">표로 보기·상세 필터 →</a> <a href="#/learn">처음이라면 기초부터 →</a></p>`;}
 // URL-backed choices survive refresh and browser back without storing a profile.
 function discoveryState(){
  const params=new URLSearchParams((location.hash||'').split('?')[1]||'');
@@ -107,8 +148,34 @@ function explore(){
  +bar()+`<p class="result-count" tabindex="-1" role="status">${list.length}개 상품 <span>· 국내 상장 ETF · 상품명에서 상세 설명 보기</span></p>`+(list.length?catalogTable(list):'')
  +(!list.length?'<div class="empty"><h2>검색 결과가 없어요</h2><p>다른 검색어나 유형·시장을 선택해 보세요.</p><a class="button secondary" href="#/explore/all">전체 상품 다시 보기</a></div>':'');
 }
-function chart(list){if(list.some(e=>e.prices.length<2))return '<p class="notice">가격 미확보 상품이 포함되어 가격 차트와 공통 기간 성과를 계산하지 않습니다. 상품 설명과 기본 정보는 비교할 수 있어요.</p>';const series=R.comparison(list);if(!series.length)return '<p>선택한 상품 모두의 공통 1년 가격 이력이 충분하지 않습니다.</p>';const vals=series.flatMap(s=>s.p.values);let lo=Math.min(0,...vals),hi=Math.max(0,...vals);if(hi===lo)hi=lo+.01;const pad=(hi-lo)*.12;lo-=pad;hi+=pad;const x=i=>64+i*796/(series[0].p.values.length-1),y=v=>250-(v-lo)/(hi-lo)*220;const colors=['#355b7d','#b56318','#7353a1'];return `<div class="chart-scroll" tabindex="0" role="region" aria-label="ETF 가격 차트 · 가로 스크롤"><svg class="chart" viewBox="0 0 900 300" role="img" aria-label="최근 1년 공통 거래일의 가격 누적수익률">${[0,.25,.5,.75,1].map(t=>{const v=lo+(hi-lo)*t;return `<line x1="64" y1="${y(v)}" x2="860" y2="${y(v)}" stroke="#dce2e8"/><text x="54" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#586979">${(v*100).toFixed(1)}%</text>`}).join('')}${series.map((s,j)=>`<polyline fill="none" stroke="${colors[j]}" stroke-dasharray="${['none','8 3','3 3'][j]}" stroke-width="2.5" points="${s.p.values.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/>`).join('')}<text x="64" y="280" font-size="12" fill="#586979">${series[0].p.dates[0]}</text><text x="860" y="280" font-size="12" text-anchor="end" fill="#586979">${series[0].p.dates.at(-1)}</text></svg></div><div class="legend">${series.map((s,i)=>`<span style="--color:${colors[i]}">${esc(s.e.name)}</span>`).join('')}</div><p class="muted">${series[0].p.dates[0]} ~ ${series[0].p.dates.at(-1)} · 공통 시작일 가격 = 0%. 분배금 재투자 성과가 아니며, 공급자 가격 조정 이력은 미검증입니다.</p>`}
-function compare(){const list=funds.filter(e=>selected.has(e.ticker)),metrics=new Map(R.comparison(list).map(x=>[x.e.ticker,x.p]));return heading('SIDE BY SIDE','차이를 이해하는 비교','최대 3개를 같은 기준으로 살펴보세요.')+notice()+(!list.length?'<div class="empty panel"><h2>아직 담은 ETF가 없어요</h2><p>탐색 화면에서 비교에 담기를 눌러주세요.</p><a class="button" href="#/explore">ETF 둘러보기 →</a></div>':`<div class="actions">${list.map(e=>`<button class="secondary" data-select="${e.ticker}" aria-label="${esc(e.name)} 비교에서 제외">${esc(e.name)} ×</button>`).join('')}<a href="#/explore">다른 상품 담기</a></div><p class="notice warning">${new Set(list.map(e=>e.benchmark)).size>1?'서로 다른 지수·자산을 비교하고 있어요. 수익률 차이는 운용 능력 순위가 아닙니다.':'같은 지수를 추종해도 보수·분배금·거래가격은 달라질 수 있어요.'} 기본 정보는 서로 다른 기준일의 과거 자료이며 현재 비용·규모 순위를 의미하지 않습니다.</p><section class="panel"><h2>최근 1년 가격 흐름</h2>${chart(list)}<div class="table-wrap" tabindex="0" role="region" aria-label="상세 자료 표 · 가로 스크롤"><table><caption>선택한 ETF 비교</caption><thead><tr><th scope="col">항목</th>${list.map(e=>`<th scope="col"><a href="#/etf/${e.ticker}">${esc(e.name)}</a></th>`).join('')}</tr></thead><tbody>${[['운용사',e=>esc(e.issuer)],['추종지수',e=>esc(e.benchmark||"미확보")],['총보수',e=>fundamental(e,'expenseRatio')],['순자산',e=>fundamental(e,'aum')],['최근 종가',e=>F.money(e.price)],['거래량',e=>(e.volume==null?'미확보':F.number(e.volume)+'좌')],['1년 가격 수익률',e=>F.percent(metrics.get(e.ticker)?.total)],['1년 최대낙폭',e=>F.percent(metrics.get(e.ticker)?.mdd)],['분배금 내역',e=>e.distributions.length?'일부 확인 · 상세에서 조회':'미확보']].map(([k,f])=>`<tr><th scope="row">${k}</th>${list.map(e=>`<td>${f(e)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted">총보수에는 모든 거래 비용이 포함되지 않습니다. 거래량만으로 체결 품질을 판단할 수 없어요.</p></section>`)}
+function chart(list){if(list.some(e=>e.prices.length<2))return '<p class="notice">가격 미확보 상품이 포함되어 가격 차트와 공통 기간 성과를 계산하지 않습니다. 상품 설명과 기본 정보는 비교할 수 있어요.</p>';const series=R.comparison(list);if(!series.length)return '<p>선택한 상품 모두의 공통 1년 가격 이력이 충분하지 않습니다.</p>';const vals=series.flatMap(s=>s.p.values);let lo=Math.min(0,...vals),hi=Math.max(0,...vals);if(hi===lo)hi=lo+.01;const pad=(hi-lo)*.12;lo-=pad;hi+=pad;const x=i=>64+i*796/(series[0].p.values.length-1),y=v=>250-(v-lo)/(hi-lo)*220;const colors=seriesColors;return `<div class="chart-scroll" tabindex="0" role="region" aria-label="ETF 가격 차트 · 가로 스크롤"><svg class="chart" viewBox="0 0 900 300" role="img" aria-label="최근 1년 공통 거래일의 가격 누적수익률">${[0,.25,.5,.75,1].map(t=>{const v=lo+(hi-lo)*t;return `<line x1="64" y1="${y(v)}" x2="860" y2="${y(v)}" stroke="#dce2e8"/><text x="54" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#586979">${(v*100).toFixed(1)}%</text>`}).join('')}${series.map((s,j)=>`<polyline fill="none" stroke="${colors[j]}" stroke-dasharray="${['none','8 3','3 3'][j]}" stroke-width="2.5" points="${s.p.values.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/>`).join('')}<text x="64" y="280" font-size="12" fill="#586979">${series[0].p.dates[0]}</text><text x="860" y="280" font-size="12" text-anchor="end" fill="#586979">${series[0].p.dates.at(-1)}</text></svg></div><div class="legend">${series.map((s,i)=>`<span style="--color:${colors[i]}">${esc(s.e.name)}</span>`).join('')}</div><p class="muted">${series[0].p.dates[0]} ~ ${series[0].p.dates.at(-1)} · 공통 시작일 가격 = 0%. 분배금 재투자 성과가 아니며, 공급자 가격 조정 이력은 미검증입니다.</p>`}
+/** Series colours shared by the chart, title, summary cards and table so one ETF keeps one colour. */
+const seriesColors=['#355b7d','#b56318','#7353a1'];
+const comparePresets=[['금 현물 vs 금 선물','411060,132030'],['S&P500 vs 나스닥100','360750,133690'],['국내 배당 vs 미국 배당','161510,446720'],['CD 금리 vs KOFR 금리','459580,423160'],['KODEX 200 vs TIGER 200','069500,102110'],['국고채 3년 vs 10년','114260,471230']];
+function presetButtons(){return `<section class="presets"><h2>자주 헷갈리는 비교</h2><p class="muted">눌러서 바로 비교해 보세요.</p><div>${comparePresets.filter(([,t])=>t.split(',').every(id=>funds.some(e=>e.ticker===id))).map(([l,t])=>`<button class="ghost" data-preset="${t}">${esc(l)}</button>`).join('')}</div></section>`;}
+const plain=html=>String(html).replace(/<small>.*?<\/small>/g,'').replace(/<[^>]+>/g,'').trim();
+function mainFactor(e){const m=window.ETF_FACTORS?.etfs?.[e.ticker];if(!m)return '분석 제외';if(m.factorProxy)return '요인 기준 상품';if(!m.show)return '요인으로 잘 설명되지 않음';
+ const [id,v]=Object.entries(m.shares).sort((a,b)=>b[1]-a[1])[0];return `${window.ETF_FACTORS.factors.find(f=>f.id===id)?.label||id} ${(v*100).toFixed(0)}%`;}
+function summaryCards(list,metrics){
+ const dot=i=>`<i class="cmp-dot" style="background:${seriesColors[i]}"></i>`;
+ const lines=f=>list.map((e,i)=>`<li>${dot(i)}<span>${esc(e.name)}</span><b>${f(e)}</b></li>`).join('');
+ const sameIndex=list.every(e=>e.benchmark&&e.benchmark===list[0].benchmark);
+ const target=sameIndex?`<p>모두 <b>${esc(list[0].benchmark)}</b>를 따라요. 차이는 운용사·보수·거래량이에요.</p>`:`<ul>${lines(e=>esc(groupInfo[e.group]?.[1]||e.benchmark||'미확보'))}</ul>`;
+ const moved=list.every(e=>metrics.has(e.ticker))?`<ul>${lines(e=>`${F.percent(metrics.get(e.ticker).total)} <small>최대 ${F.percent(metrics.get(e.ticker).mdd)}</small>`)}</ul>`:'<p>공통 1년 가격 이력이 부족해 계산하지 않았어요.</p>';
+ const cost=`<ul>${lines(e=>e.expenseRatio==null?'미확보':`연 ${(e.expenseRatio*100).toFixed(2)}%`)}</ul>`;
+ const driver=`<ul>${lines(e=>esc(mainFactor(e)))}</ul>`;
+ const card=(title,body,note='')=>`<div class="sum-card"><h3>${title}</h3>${body}${note?`<p class="muted small-note">${note}</p>`:''}</div>`;
+ return `<section class="summary" aria-label="한눈에 보는 차이">${card(sameIndex?'투자 대상이 같아요':'투자 대상이 달라요',target)}${card('지난 1년 가격 변화',moved,'공통 거래일 기준 · 최대는 최대 하락폭')}${card('비용 (총보수)',cost,'다른 비용은 상세에서 확인')}${card('주로 반응한 요인',driver,'과거 주간 변동 설명 비중')}</section>`;
+}
+function compare(){const list=funds.filter(e=>selected.has(e.ticker)),metrics=new Map(R.comparison(list).map(x=>[x.e.ticker,x.p]));
+ if(!list.length)return heading('SIDE BY SIDE','차이를 이해하는 비교','최대 3개를 같은 기준으로 살펴보세요.')+notice()+'<div class="empty panel"><h2>아직 담은 ETF가 없어요</h2><p>첫 화면에서 <b>+ 비교</b>를 누르거나, 아래 조합을 바로 열어보세요.</p><a class="button" href="#/">ETF 목록 보기 →</a></div>'+presetButtons();
+ const rowsDef=[['운용사',e=>esc(e.issuer)],['추종지수',e=>esc(e.benchmark||"미확보")],['총보수',e=>fundamental(e,'expenseRatio')],['순자산',e=>fundamental(e,'aum')],['최근 종가',e=>F.money(e.price)],['거래량',e=>(e.volume==null?'미확보':F.number(e.volume)+'좌')],['1년 가격 수익률',e=>F.percent(metrics.get(e.ticker)?.total)],['1년 최대낙폭',e=>F.percent(metrics.get(e.ticker)?.mdd)],['분배금 내역',e=>e.distributions.length?'일부 확인 · 상세에서 조회':'미확보']];
+ const table=rowsDef.map(([k,f])=>{const v=list.map(f),diff=list.length>1&&new Set(v.map(plain)).size>1;return `<tr class="${diff?'is-diff':''}"><th scope="row">${k}${diff?'<i class="diff-badge">다름</i>':''}</th>${v.map(x=>`<td>${x}</td>`).join('')}</tr>`;}).join('');
+ return `<p class="eyebrow">SIDE BY SIDE</p><h1 class="cmp-title">${list.map((e,i)=>`<span style="--c:${seriesColors[i]}">${esc(e.name)}</span>`).join('<em>vs</em>')}</h1>`+notice()
+ +`<div class="actions cmp-chips">${list.map(e=>`<button class="secondary" data-select="${e.ticker}" aria-label="${esc(e.name)} 비교에서 제외">${esc(e.name)} ×</button>`).join('')}${list.length<3?'<a href="#/">+ 상품 더 담기</a>':''}</div>`
+ +(list.length<2?'<p class="notice">하나 더 담으면 차이를 나란히 보여줘요.</p>':summaryCards(list,metrics))
+ +`<p class="notice warning">${new Set(list.map(e=>e.benchmark)).size>1?'서로 다른 지수·자산을 비교하고 있어요. 수익률 차이는 운용 능력 순위가 아닙니다.':'같은 지수를 추종해도 보수·분배금·거래가격은 달라질 수 있어요.'} 기본 정보는 서로 다른 기준일의 과거 자료이며 현재 비용·규모 순위를 의미하지 않습니다.</p>`
+ +`<section class="panel"><h2>최근 1년 가격 흐름</h2>${chart(list)}<div class="table-wrap" tabindex="0" role="region" aria-label="상세 자료 표 · 가로 스크롤"><table class="cmp-table"><caption>선택한 ETF 비교 · <span class="diff-badge">다름</span> 표시는 값이 서로 다른 항목</caption><thead><tr><th scope="col">항목</th>${list.map((e,i)=>`<th scope="col"><i class="cmp-dot" style="background:${seriesColors[i]}"></i><a href="#/etf/${e.ticker}">${esc(e.name)}</a></th>`).join('')}</tr></thead><tbody>${table}</tbody></table></div><p class="muted">총보수에는 모든 거래 비용이 포함되지 않습니다. 거래량만으로 체결 품질을 판단할 수 없어요.</p></section>`+presetButtons();}
 function descriptionStatus(e){
  if(!e.reading)return '';
  return `<section class="notice" aria-label="설명 자료 확인 상태"><strong>${e.prices.length<2?'설명 자료 · 가격 미확보':'설명 자료 기준일'}</strong><p>자료 기준일 ${esc(e.sourceAsOf||'미확보')} · 출처 확인일 ${esc(e.checkedAt)}<br>${esc(compositionAge({asOf:e.sourceAsOf}))}. 현재 명칭·구성·비용은 최신 공식 자료에서 다시 확인하세요.</p><a href="${url(e.sourceUrl)}" target="_blank" rel="noopener noreferrer">설명의 공식 근거 ↗</a></section>`;
@@ -170,7 +237,7 @@ function comparePair(value){
  if(!e||!R.peers(e,funds).some(x=>x.ticker===second))return false;
  selected=new Set([first,second]);location.hash='#/compare';return true;
 }
-function learn(){return heading('SURF SCHOOL','처음이라 궁금한 것들','상품을 고르기 전에, 한 가지씩 이해해 봐요.')+`<a class="panel section corr-entry" href="#/correlation"><p class="eyebrow">DATA LESSON</p><h2>가격이 함께 움직인 정도 →</h2><p>등록 ETF끼리 최근 1년 동안 얼마나 같은 방향으로 움직였는지 지도로 봐요.</p></a><div class="learn-grid">${terms.map(([id,t,b],i)=>`<article class="panel" id="term-${id}"><p class="eyebrow">LESSON ${String(i+1).padStart(2,'0')}</p><h2>${t}</h2><p>${b}</p></article>`).join('')}</div><p class="notice">상품별 위험은 공식 설명서를 확인하세요. <a href="#/method">이 사이트의 출처와 계산 기준 →</a></p>`}
+function learn(){return heading('SURF SCHOOL','처음이라 궁금한 것들','상품을 고르기 전에, 한 가지씩 이해해 봐요.')+topicCards()+`<a class="panel section corr-entry" href="#/correlation"><p class="eyebrow">DATA LESSON</p><h2>가격이 함께 움직인 정도 →</h2><p>등록 ETF끼리 최근 1년 동안 얼마나 같은 방향으로 움직였는지 지도로 봐요.</p></a><div class="learn-grid">${terms.map(([id,t,b],i)=>`<article class="panel" id="term-${id}"><p class="eyebrow">LESSON ${String(i+1).padStart(2,'0')}</p><h2>${t}</h2><p>${b}</p></article>`).join('')}</div><p class="notice">상품별 위험은 공식 설명서를 확인하세요. <a href="#/method">이 사이트의 출처와 계산 기준 →</a></p>`}
 /** Co-movement data from scripts/build_similarity.py; never computed in the browser. */
 let S=window.ETF_SIMILARITY;
 function simIndex(){return S&&Array.isArray(S.tickers)?Object.fromEntries(S.tickers.map((t,i)=>[t,i])):{};}
@@ -270,24 +337,38 @@ function catalogLink(data){return '#/explore?'+new URLSearchParams({category:dat
 function render(focus=true){
  const [,route='',arg='']=(location.hash||'#/').split('?')[0].split('/');
  if(route==='explore')readCatalogState(arg);
+ if(route==='compare')readCompareParam();
  if(route==='guide'){lastCatalog=location.hash;catalogView=new URLSearchParams((location.hash||'').split('?')[1]||'').get('view')==='returns'?'returns':'basic';}
  const retired=()=>heading('ETF INFORMATION','설문 기반 상품 추천은 제공하지 않습니다','투자 목적·기간·손실 수용도에 따른 상품 선정 기능은 중단했습니다. 관심 있는 투자 주제로 직접 탐색하세요.')+'<a class="button" href="#/guide">투자 주제 살펴보기 →</a>';
  main.innerHTML=({guide,types,questionnaire:retired,result:retired,explore,compare,learn,correlation:correlationPage,method,data:dataStatus}[route]|| (route==='etf'?()=>detail(arg):route===''?home:()=>heading('NOT FOUND','페이지를 찾지 못했어요')+'<a href="#/">홈으로 돌아가기</a>'))();
  document.title=(main.querySelector('h1')?.textContent||'나의 첫 ETF, 이해하고 선택하기')+' · ETF Surf';
  document.getElementById('count').textContent=selected.size;
- document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#/'+(route==='etf'?'explore':route==='result'||route==='questionnaire'?'guide':route==='correlation'?'learn':route))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ renderTray();
+ document.querySelectorAll('nav a').forEach(a=>{if(a.hash.split('?')[0]==='#/'+(route==='etf'?'':route==='result'||route==='questionnaire'||route==='guide'||route==='types'||route==='correlation'?'learn':route==='explore'?'':route))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(focus)main.focus({preventScroll:true});
  if(route==='learn'&&arg){document.getElementById('term-'+arg)?.scrollIntoView()}else if(focus)window.scrollTo(0,0);
 }
 let toastTimer;function notify(text){clearTimeout(toastTimer);document.getElementById('toast').textContent=text;toastTimer=setTimeout(()=>document.getElementById('toast').textContent='',3500)}
+/** Compare state lives in the URL (#/compare?t=a,b) so refresh and shared links keep it. */
+function compareHash(){return '#/compare'+(selected.size?'?t='+[...selected].join(','):'');}
+function readCompareParam(){const t=new URLSearchParams((location.hash||'').split('?')[1]||'').get('t');if(t==null)return;
+ const ids=[...new Set(t.split(','))].filter(id=>funds.some(e=>e.ticker===id)).slice(0,3);selected=new Set(ids);}
+function setSelection(ids,message){selected=new Set(ids.filter(id=>funds.some(e=>e.ticker===id)).slice(0,3));history.replaceState(null,'',compareHash());if(location.hash.split('?')[0]!=='#/compare')location.hash=compareHash();else render(false);if(message)notify(message);}
+function renderTray(){const el=document.getElementById('tray');if(!el)return;const onCompare=(location.hash||'').startsWith('#/compare');
+ const nav=document.querySelector?.('nav a[href^="#/compare"]');if(nav)nav.setAttribute('href',compareHash());
+ if(!selected.size||onCompare){el.hidden=true;el.innerHTML='';return;}
+ const list=funds.filter(e=>selected.has(e.ticker));el.hidden=false;
+ el.innerHTML=`<div class="tray-in"><strong>비교 ${list.length}/3</strong><div class="tray-chips">${list.map(e=>`<span class="chip">${esc(e.name)}<button data-select="${e.ticker}" aria-label="${esc(e.name)} 비교에서 빼기">×</button></span>`).join('')}</div><a class="button" href="${compareHash()}">${list.length<2?'1개 더 담으면 비교해요':'비교하기 →'}</a></div>`;}
 // Updating selection in place preserves expanded explanations and unfinished form inputs.
 function updateSelection(){
  document.getElementById('count').textContent=selected.size;
  main.querySelectorAll('[data-select]').forEach(control=>{
   const chosen=selected.has(control.dataset.select);
   if(control.type==='checkbox')control.checked=chosen;
+  else if(control.dataset.compact){control.setAttribute('aria-pressed',chosen);control.textContent=chosen?'✓ 담김':'+ 비교';}
   else {control.setAttribute('aria-pressed',chosen);control.textContent=chosen?'비교에서 제외':'비교에 담기';}
  });
+ renderTray();
  main.querySelectorAll('.compare-bar').forEach(node=>{node.outerHTML=bar();});
 }
 function toggleSelection(id){
@@ -297,6 +378,7 @@ function toggleSelection(id){
  else if(selected.size<3)selected.add(id);
  else {updateSelection();notify('최대 3개까지 비교할 수 있어요. 먼저 하나를 제외해 주세요.');return;}
  if((location.hash||'').split('?')[0]==='#/compare'){
+  history.replaceState(null,'',compareHash());
   const y=window.scrollY;render(false);window.scrollTo(0,y);
   (main.querySelector('[data-select]')||main.querySelector('.empty a'))?.focus({preventScroll:true});
  }else updateSelection();
@@ -324,8 +406,21 @@ main.addEventListener('click',event=>{
  }
  if(event.target.closest('[data-evidence]')){event.preventDefault();document.getElementById('evidence')?.scrollIntoView();return;}
  const peer=event.target.closest('[data-peer]');if(peer){comparePair(peer.dataset.peer);return;}
+ const grp=event.target.closest('[data-select-group]');
+ if(grp){const ids=funds.filter(e=>e.group===grp.dataset.selectGroup).map(e=>e.ticker);const left=ids.slice(3).map(id=>funds.find(e=>e.ticker===id).name);
+  setSelection(ids,left.length?`최대 3개까지 비교해요. ${left.join(', ')}은(는) 빠졌어요. 비교 화면에서 바꿀 수 있어요.`:'');return;}
+ const preset=event.target.closest('[data-preset]');if(preset){setSelection(preset.dataset.preset.split(','));return;}
  const control=event.target.closest('button[data-select]');if(control)toggleSelection(control.dataset.select);
 });
+main.addEventListener('input',event=>{
+ if(event.target.id!=='home-q')return;
+ const q=event.target.value.trim().slice(0,40),st={...homeState(),q};
+ const params=new URLSearchParams();if(st.tab!=='all')params.set('tab',st.tab);if(q)params.set('q',q);
+ history.replaceState(null,'','#/'+(params.toString()?'?'+params:''));
+ const box=document.getElementById('home-groups');if(box)box.innerHTML=homeGroups(st);
+ main.querySelector('.tab-desc')&&(main.querySelector('.tab-desc').textContent=q?`"${q}" 검색 결과예요.`:homeTabs.find(x=>x[0]===st.tab)[3]);
+});
+document.getElementById('tray')?.addEventListener('click',event=>{const b=event.target.closest('button[data-select]');if(b)toggleSelection(b.dataset.select);});
 main.addEventListener('change',event=>{
  if(event.target.id==='corr-base'){location.hash='#/correlation?base='+encodeURIComponent(event.target.value);return;}
  if(event.target.matches('input[data-select]'))toggleSelection(event.target.dataset.select);
