@@ -76,7 +76,7 @@
 ## 데이터 파이프라인
 
 ```mermaid
-flowchart LR
+flowchart TD
     N["NAVER 일별 시세"] -->|"평일 3회 예약, 최근 40거래일"| C["종목별 CSV<br/>data/prices"]
     C -->|"과거 종가 수정 감지, 달력 일치 검사"| B["공개 번들<br/>docs/prices.js"]
     B --> S["주간 상관<br/>similarity.js"]
