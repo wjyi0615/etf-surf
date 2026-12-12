@@ -33,7 +33,7 @@ const elements={main:{innerHTML:'',focus(){},addEventListener(){},querySelector(
 Object.assign(ctx,{document:{getElementById:id=>elements[id]||null,querySelectorAll:()=>[],querySelector:()=>null},location:{hash:'#/'},history:{replaceState(){}},setTimeout:()=>0,clearTimeout(){}});
 Object.assign(ctx.window,{addEventListener(){},scrollTo(){}});
 vm.runInContext(fs.readFileSync('docs/app.js','utf8'),ctx);
-assert.ok(elements.main.innerHTML.includes('첫 ETF'));
+assert.ok(elements.main.innerHTML.includes('무엇에 투자하는지부터'));assert.ok(elements.main.innerHTML.includes('class="etf-row"'));
 ctx.window.ETF_UPDATE={state:'failed',attemptedAt:'2026-09-25T10:00:00Z'};
 assert.ok(vm.runInContext('notice()',ctx).includes('마지막 정상 가격'));
 assert.equal((fs.readFileSync('docs/index.html','utf8').match(/<!doctype html>/gi)||[]).length,1);
@@ -243,8 +243,8 @@ for(const [group,ticker] of [['cd','459580'],['kofr','423160']]){
 }
 ctx.location.hash='#/guide?topic=bonds&market=us';vm.runInContext('render(false)',ctx);
 assert.ok(elements.main.innerHTML.includes('이 조건에 맞는 등록 상품이 없어요'));
-ctx.location.hash='#/';vm.runInContext('render(false)',ctx);
-assert.equal((elements.main.innerHTML.match(/class="topic-card"/g)||[]).length,6);
+ctx.location.hash='#/learn';vm.runInContext('render(false)',ctx);
+assert.equal((elements.main.innerHTML.match(/class="topic-card"/g)||[]).length,6,'topic guide entrances moved to 배우기');
 console.log('Six topic entrances, actual subtypes, rates split, empty state and detail return passed.');
 for(const e of funds)for(const peer of R.peers(e,funds)){
  const html=vm.runInContext(`peerDifferences(funds.find(e=>e.ticker==='${e.ticker}'),funds.find(e=>e.ticker==='${peer.ticker}'))`,ctx);
@@ -441,4 +441,56 @@ console.log('Audit report separates source/date errors from stale records and es
  const real=ctx.window.ETF_FACTORS;assert.ok(real.evaluation.gatePassed);assert.equal(real.factors.length,5);
  const index=fs.readFileSync('docs/index.html','utf8');assert.ok(index.indexOf('factors.js')<index.indexOf('app.js'));
  console.log('Factor section: shares, main-factor sentence, low fit, factor proxy, exclusions and drift notice passed.');
+}
+
+// Home catalogue, compare tray and compare page.
+{
+ vm.runInContext('funds=C.withDescriptions(C.catalog(window.ETF_DATA),window.ETF_CATALOG_EXTRA,window.ETF_DATA);selected=new Set()',ctx);
+ const total=vm.runInContext('funds.length',ctx);
+ ctx.location.hash='#/';vm.runInContext('render(false)',ctx);let html=elements.main.innerHTML;
+ assert.equal((html.match(/class="etf-row"/g)||[]).length,total,'all tab lists every ETF once');
+ assert.ok(html.includes(`전체 <span>${total}</span>`));
+ const tabGroups=vm.runInContext('homeTabs.slice(1).flatMap(t=>t[2])',ctx),groupsInData=new Set(vm.runInContext('funds.map(e=>e.group)',ctx));
+ assert.deepEqual([...groupsInData].filter(g=>!tabGroups.includes(g)),[],'every group belongs to a tab');
+ assert.equal(new Set(tabGroups).size,tabGroups.length,'no group appears in two tabs');
+ for(const g of groupsInData)assert.ok(vm.runInContext(`groupInfo['${g}']`,ctx),`group label for ${g}`);
+ ctx.location.hash='#/?tab=us';vm.runInContext('render(false)',ctx);html=elements.main.innerHTML;
+ assert.equal((html.match(/class="etf-row"/g)||[]).length,5);assert.ok(html.includes('aria-current="true">미국 주식'));
+ assert.ok(html.includes('같은 지수를 따라요'));assert.ok(html.includes('data-select-group="sp500"'));assert.ok(html.includes('3개 한번에 비교'));
+ ctx.location.hash='#/?tab=kr';vm.runInContext('render(false)',ctx);assert.ok(elements.main.innerHTML.includes('앞의 3개 비교'),'4-ETF group says only three fit');
+ ctx.location.hash='#/?tab=cash';vm.runInContext('render(false)',ctx);html=elements.main.innerHTML;
+ assert.ok(html.includes('변동 매우 작음'));assert.ok(!html.includes('같은 지수를 따라요'),'CD and KOFR products are not called the same index');
+ ctx.location.hash='#/?tab=nope&q=%EA%B8%88';vm.runInContext('render(false)',ctx);html=elements.main.innerHTML;
+ assert.ok(html.includes('검색 결과'));assert.ok(html.includes('ACE KRX금현물'));assert.ok(!html.includes('KODEX 200<'));
+ assert.ok(vm.runInContext("homeGroups({tab:'all',q:'존재하지않는상품'})",ctx).includes('맞는 상품이 없어요'));
+ assert.ok(vm.runInContext("homeGroups({tab:'all',q:'<img>'})",ctx).includes('&lt;img&gt;'));
+ // compact button toggles in place
+ assert.ok(vm.runInContext("compactButton(funds.find(e=>e.ticker==='360750'))",ctx).includes('+ 비교'));
+ vm.runInContext("selected.add('360750')",ctx);assert.ok(vm.runInContext("compactButton(funds.find(e=>e.ticker==='360750'))",ctx).includes('✓ 담김'));
+ // compare state from URL: invalid, duplicate and 4th tickers dropped
+ ctx.location.hash='#/compare?t=360750,133690,360750,999999,069500,102110';vm.runInContext('render(false)',ctx);
+ assert.deepEqual([...vm.runInContext('selected',ctx)],['360750','133690','069500']);
+ assert.equal(vm.runInContext('compareHash()',ctx),'#/compare?t=360750,133690,069500');
+ // summary cards and highlighted differences
+ ctx.location.hash='#/compare?t=360750,133690';vm.runInContext('render(false)',ctx);html=elements.main.innerHTML;
+ assert.ok(html.includes('투자 대상이 달라요'));assert.ok(html.includes('미국 대표 기업 500개'));assert.ok(html.includes('주로 반응한 요인'));
+ assert.ok(html.includes('요인 기준 상품'),'S&P500 is a factor proxy');
+ assert.ok(/class="is-diff"><th scope="row">추종지수<i class="diff-badge">다름/.test(html));
+ assert.ok(/<tr class=""><th scope="row">운용사<\/th>/.test(html),'same issuer row is not highlighted');
+ ctx.location.hash='#/compare?t=069500,102110';vm.runInContext('render(false)',ctx);html=elements.main.innerHTML;
+ assert.ok(html.includes('투자 대상이 같아요'));assert.ok(html.includes('<tr class=""><th scope="row">추종지수'));
+ ctx.location.hash='#/compare?t=069500';vm.runInContext('render(false)',ctx);assert.ok(elements.main.innerHTML.includes('하나 더 담으면'));
+ ctx.location.hash='#/compare?t=';vm.runInContext('render(false)',ctx);html=elements.main.innerHTML;
+ assert.ok(html.includes('아직 담은 ETF가 없어요'));assert.ok(html.includes('data-preset="411060,132030"'));
+ for(const [,t] of vm.runInContext('comparePresets',ctx))for(const id of t.split(','))assert.ok(vm.runInContext(`funds.some(e=>e.ticker==='${id}')`,ctx),`preset ticker ${id}`);
+ // tray renders outside main and hides on the compare page
+ elements.tray={hidden:true,innerHTML:'',addEventListener(){}};
+ vm.runInContext("selected=new Set(['411060'])",ctx);ctx.location.hash='#/';vm.runInContext('renderTray()',ctx);
+ assert.equal(elements.tray.hidden,false);assert.ok(elements.tray.innerHTML.includes('1개 더 담으면'));assert.ok(elements.tray.innerHTML.includes('ACE KRX금현물'));
+ vm.runInContext("selected.add('132030');renderTray()",ctx);assert.ok(elements.tray.innerHTML.includes('href="#/compare?t=411060,132030"'));
+ ctx.location.hash='#/compare?t=411060,132030';vm.runInContext('renderTray()',ctx);assert.equal(elements.tray.hidden,true);
+ vm.runInContext("selected=new Set();renderTray()",ctx);assert.equal(elements.tray.hidden,true);
+ delete elements.tray;
+ const index=fs.readFileSync('docs/index.html','utf8');assert.ok(index.includes('id="tray"'));assert.ok(!index.includes('>둘러보기<'));
+ console.log('Home tabs, index cards, search, compact buttons, URL compare state, summary cards, diff rows, presets and tray passed.');
 }
