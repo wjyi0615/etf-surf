@@ -1,0 +1,2 @@
+as_of,model_version,lambda,median_r2_oos,baseline_median_r2_oos,gate_passed,etfs_scored,drift_flags
+2026-12-11,factor-ridge-v1,0.03,0.751,0.108,true,21,0

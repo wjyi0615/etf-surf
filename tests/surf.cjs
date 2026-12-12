@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ctx={window:{},console,Date,URLSearchParams};vm.createContext(ctx);
-for(const f of ['prices','fundamentals','data-core','rules','data-health','similarity'])vm.runInContext(fs.readFileSync(`docs/${f}.js`,'utf8'),ctx);
+for(const f of ['prices','fundamentals','data-core','rules','data-health','similarity','factors'])vm.runInContext(fs.readFileSync(`docs/${f}.js`,'utf8'),ctx);
 const C=ctx.window.ETFCore,R=ctx.window.SurfRules,funds=C.catalog(ctx.window.ETF_DATA);
 assert.equal(funds.length,20);
 let cases=0;
@@ -360,6 +360,10 @@ r=report({evaluatedOn:'2026-12-11',summary:{},rows:[]},{weeks:52,peerMin:.98,sta
 assert.equal(r.needsAttention,true);assert.equal(r.blocking,1);assert.ok(r.markdown.includes('| 069500 | 102110 | KOSPI200 | 0.5 |'));
 r=report({evaluatedOn:'2026-12-11',summary:{},rows:[]},{weeks:52,peerMin:.98,start:'a',end:'b',peerChecks:[{pair:['1','2'],corr:.99,ok:true}]});
 assert.equal(r.needsAttention,false);assert.ok(r.markdown.includes('모두 정상'));
+r=report({evaluatedOn:'x',summary:{},rows:[]},null,{driftWeeks:52,driftLimit:.5,etfs:{'091160':{driftFlag:true,drift:.9},'069500':{driftFlag:true,factorProxy:true,drift:1}}},[{as_of:'2026-12-11',model_version:'v1',median_r2_oos:'0.75',baseline_median_r2_oos:'0.1',gate_passed:'true'}]);
+assert.equal(r.needsAttention,false,'drift alone is informational');assert.ok(r.markdown.includes('| 091160 | 0.9 |'));assert.ok(!r.markdown.includes('| 069500 |'));assert.ok(r.markdown.includes('배포 게이트 (통과)'));
+r=report({evaluatedOn:'x',summary:{},rows:[]},null,null,[{as_of:'2026-12-12',model_version:'v1',median_r2_oos:'0.05',baseline_median_r2_oos:'0.1',gate_passed:'false'}]);
+assert.equal(r.needsAttention,true);assert.equal(r.blocking,1);assert.ok(r.markdown.includes('이전 모델을 유지'));
 console.log('Audit report separates source/date errors from stale records and escapes table cells.');
 
 // Correlation map and detail section use the precomputed similarity file only.
@@ -400,4 +404,41 @@ console.log('Audit report separates source/date errors from stale records and es
  vm.runInContext('S=window.ETF_SIMILARITY',ctx);
  const index=fs.readFileSync('docs/index.html','utf8');assert.ok(index.indexOf('similarity.js')<index.indexOf('app.js'));
  console.log('Correlation map, mobile base selection, detail co-movement section and pair selection passed.');
+}
+
+// Factor section on a synthetic model: every display branch, no market dependence.
+{
+ const factors=[['kr_equity','국내 주식',['069500']],['us_equity','미국 주식(달러 기준)',['360750','456610']],['usd','원·달러 환율',['456610']],['kr_bond','국내 채권',['114260']],['gold','금(달러 기준)',['411060','456610']]].map(([id,label,proxies])=>({id,label,proxies}));
+ const zero={kr_equity:0,us_equity:0,usd:0,kr_bond:0,gold:0};
+ const base={weeks:180,recentBetas:zero,r2InSample:.43,r2OutOfSample:.32,baselineR2OutOfSample:-.06,factorProxy:false,drift:.1,driftFlag:false};
+ const fixture={start:'2023-05-08',end:'2026-12-11',showR2:.3,driftWeeks:52,factors,excluded:[{ticker:'423160',reason:'low_volatility',annualVol:.0008},{ticker:'0091C0',reason:'short_history',weeks:68}],
+  etfs:{'446720':{...base,show:true,betas:{...zero,us_equity:.54,usd:.84},shares:{...zero,us_equity:.214,usd:.2,kr_equity:-.004}},
+   '229200':{...base,show:false,r2OutOfSample:.23,betas:zero,shares:zero},
+   '360750':{...base,show:false,factorProxy:true,betas:zero,shares:zero},
+   '091160':{...base,show:true,driftFlag:true,r2InSample:.72,betas:{...zero,kr_equity:1.05,kr_bond:-2.76},shares:{...zero,kr_equity:.621,us_equity:.065}}}};
+ vm.runInContext('FX='+JSON.stringify(fixture),ctx);
+ const sec=t=>{const h=vm.runInContext(`detail('${t}')`,ctx);const i=h.indexOf('이 상품을 움직인 요인');return i<0?'':h.slice(i);};
+ const div=sec('446720');
+ assert.ok(div.includes('<strong>43.0%</strong>'));assert.ok(div.includes('가장 큰 요인은 <b>미국 주식(달러 기준)</b>'));
+ assert.ok(div.includes('평균 <b>0.54%</b> 같은 방향'));
+ const parts=[...div.matchAll(/class="seg-part f-([a-z_]+)" style="flex-basis:([0-9.]+)%"/g)].map(m=>[m[1],+m[2]]);
+ assert.deepEqual(parts.map(p=>p[0]),['us_equity','usd','rest'],'positive shares in size order, unexplained last, tiny parts dropped');
+ assert.ok(Math.abs(parts.reduce((a,p)=>a+p[1],0)-100)<.1);
+ assert.ok(div.includes('aria-label="요인으로 설명되지 않는 부분 57.0%"'));
+ assert.ok(div.includes('영향이 거의 없었던 요인: 국내 채권, 금(달러 기준), 국내 주식'));
+ assert.ok(div.includes('<strong>0.32</strong>'));assert.ok(div.includes('<strong>−0.06</strong>'));
+ assert.ok(div.includes('<td>−0.4%</td>'),'negative share stays visible in the table view');
+ assert.ok(div.includes('ML 요인 분석'));assert.ok(div.includes('숫자로 보기'));
+ assert.ok(div.includes('예측하거나 추천하지 않아요'));assert.ok(!div.includes('관계가 바뀌었을 수'));
+ assert.ok(sec('229200').includes('잘 설명하지 못했어요'));assert.ok(!sec('229200').includes('seg-part'));
+ assert.ok(sec('360750').includes('‘미국 주식(달러 기준)’ 요인을 만드는 기준 상품'));
+ assert.ok(sec('423160').includes('연 1% 미만이라 요인 분석에서 뺐어요'));
+ assert.ok(sec('0091C0').includes('68주'));
+ assert.ok(sec('091160').includes('관계가 바뀌었을 수 있어요'));
+ assert.equal(sec('069500'),'');
+ for(const t of ['446720','229200','360750','423160','0091C0','091160']){assert.ok(!sec(t).includes('undefined'));assert.ok(!sec(t).includes('NaN'));}
+ vm.runInContext('FX=window.ETF_FACTORS',ctx);
+ const real=ctx.window.ETF_FACTORS;assert.ok(real.evaluation.gatePassed);assert.equal(real.factors.length,5);
+ const index=fs.readFileSync('docs/index.html','utf8');assert.ok(index.indexOf('factors.js')<index.indexOf('app.js'));
+ console.log('Factor section: shares, main-factor sentence, low fit, factor proxy, exclusions and drift notice passed.');
 }
