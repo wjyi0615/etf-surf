@@ -14,3 +14,7 @@
 KRX/NAVER/운용사 자료의 수집·저장·재배포 이용조건은 별도 미검증이다. 전체 ETF 자동 수집을 확대하기 전에 권한을 확인해야 한다. 이번 변경은 데이터 이용권을 확보하거나 기존 자료를 재검증한 것이 아니다.
 
 공식 참고: [금소법 제22조](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1031294935), [자본시장법 제6조](https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1032430241), [제7조](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1032430449), [금융위 플랫폼 적용 사례](https://www.fsc.go.kr/no010101/76485).
+
+## 가격 자동 수집 중단 — 2026-12-23
+
+재배포 조건이 확인되지 않아 NAVER 가격의 예약 수집을 중단했다. 수동 실행 기능과 이미 저장·공개된 가격 파일 및 Git 이력은 그대로 남아 있으며, 처리 방법은 미정이다.
